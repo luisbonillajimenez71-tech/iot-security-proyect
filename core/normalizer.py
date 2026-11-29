@@ -46,7 +46,9 @@ def _from_suricata(raw):
     section = section if isinstance(section, dict) else {}
     return _event(
         raw,
-        timestamp=to_utc(raw.get("timestamp")),
+        # En 'flow', timestamp es cuando se escribió el registro; start, cuando empezó.
+        timestamp=(kind == "flow" and to_utc(section.get("start")))
+        or to_utc(raw.get("timestamp")),
         source="suricata",
         type=kind,
         src_ip=raw.get("src_ip"),
