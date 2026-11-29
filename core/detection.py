@@ -28,7 +28,10 @@ def _port_scans(events):
     """Marca cuando un origen contacta muchos puertos de un mismo destino."""
     groups = defaultdict(list)
     for event in events:
-        if event["timestamp"] and event["dst_port"] is not None:
+        # Solo conexiones: las respuestas DNS llegan a muchos puertos del cliente
+        # y no son un escaneo.
+        if (event["type"] in ("flow", "conn") and event["timestamp"]
+                and event["dst_port"] is not None):
             groups[(event["src_ip"], event["dst_ip"])].append(event)
 
     for group in groups.values():
