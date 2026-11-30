@@ -1,18 +1,12 @@
-
 import json
 
-from openai import (
-    OpenAI,
-    APIConnectionError,
-    APIStatusError,
-    AuthenticationError,
-    RateLimitError
-)
+from google import genai
+from google.genai import errors, types
 
-from configuracion import OPENAI_API_KEY
+from configuracion import GEMINI_API_KEY
 
-# Crear cliente de OpenAI
-cliente = OpenAI(api_key=OPENAI_API_KEY)
+# Crear cliente de Gemini
+cliente = genai.Client(api_key=GEMINI_API_KEY)
 
 
 def analizar_evento(evento, modelo):
@@ -39,26 +33,28 @@ def analizar_evento(evento, modelo):
     """
 
     try:
-        respuesta = cliente.responses.create(
+        respuesta = cliente.models.generate_content(
             model=modelo,
-            instructions=instrucciones,
-            input=json.dumps(evento, ensure_ascii=False),
-            max_output_tokens=2500
+            contents=json.dumps(evento, ensure_ascii=False),
+            config=types.GenerateContentConfig(
+                system_instruction=instrucciones,
+                # El razonamiento del modelo también consume este límite.
+                max_output_tokens=4096,
+            ),
         )
 
-        return respuesta.output_text
+        return respuesta.text or ""
 
-    except AuthenticationError:
-        return "Error: revisar la autenticación de OpenAI."
-
-    except RateLimitError:
-        return "Error: se alcanzó un límite de solicitudes."
-
-    except APIConnectionError:
-        return "Error: no se pudo conectar con OpenAI."
-
-    except APIStatusError:
-        return "Error: OpenAI devolvió un error de servicio."
+    except errors.APIError as error:
+        if error.code in (401, 403):
+            causa = "revisar la clave de Gemini."
+        elif error.code == 404:
+            causa = "el modelo indicado no está disponible."
+        elif error.code == 429:
+            causa = "se alcanzó un límite de solicitudes."
+        else:
+            causa = "Gemini rechazó la solicitud."
+        return f"Error {error.code}: {causa} {error.message or ''}"
 
     except Exception as error:
         return (

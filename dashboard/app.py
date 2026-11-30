@@ -374,13 +374,13 @@ def mostrar_analisis(relevantes):
         return
 
     modelo = st.text_input(
-        "Modelo de OpenAI",
-        value=getattr(configuracion, "OPENAI_MODEL", None)
-        or os.getenv("OPENAI_MODEL", "")
+        "Modelo de Gemini",
+        value=getattr(configuracion, "GEMINI_MODEL", None)
+        or os.getenv("GEMINI_MODEL", "")
     ).strip()
 
     st.caption(
-        "Se envía a OpenAI el resumen del hallazgo, sin las direcciones IP."
+        "Se envía a Google Gemini el resumen del hallazgo, sin las direcciones IP."
     )
 
     fila = hallazgos.loc[indice]

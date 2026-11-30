@@ -5,11 +5,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Leer la clave sin mostrarla
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 
 # Comprobar si existe
-if not OPENAI_API_KEY:
+if not GEMINI_API_KEY:
     raise ValueError(
-        "No se encontró OPENAI_API_KEY. "
+        "No se encontró GEMINI_API_KEY. "
         "Revisa el archivo .env."
     )
