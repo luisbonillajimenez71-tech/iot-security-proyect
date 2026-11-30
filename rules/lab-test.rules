@@ -1,0 +1,1 @@
+alert http any any -> any 8080 (msg:"ITLA IoT - Evento controlado LAB-02"; flow:established,to_server; http.uri; content:"/itla-security-test"; sid:1000001; rev:1;)
