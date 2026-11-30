@@ -21,6 +21,7 @@ if str(CARPETA_PROYECTO) not in sys.path:
     sys.path.insert(0, str(CARPETA_PROYECTO))
 
 from core import process
+from dashboard.pruebas_locales import listar_pruebas, verificar_prueba
 
 HORA_RD = timezone(timedelta(hours=-4))
 SEVERIDADES = ["Alta", "Media", "Baja", "Info"]
@@ -188,7 +189,7 @@ st.sidebar.header("Origen de los datos")
 
 opcion = st.sidebar.radio(
     "Selecciona:",
-    ["Datos de ejemplo", "Ruta de un log", "Subir archivos"]
+    ["Datos de ejemplo", "Ruta de un log", "Subir archivos" , "Pruebas almacenadas"]
 )
 
 events, errores = [], []
@@ -211,6 +212,37 @@ try:
             st.error("No se encontró el archivo indicado.")
             st.stop()
         events, errores = process(ruta)
+
+    elif opcion == "Pruebas almacenadas":
+        pruebas = listar_pruebas()
+
+        if not pruebas:
+            st.info(
+                "No hay exportaciones con manifiesto de integridad."
+            )
+            st.stop()
+
+        prueba = st.sidebar.selectbox(
+            "Seleccionar prueba",
+            pruebas
+        )
+
+        st.sidebar.button("Actualizar pruebas")
+
+        rutas = verificar_prueba(prueba)
+
+        st.sidebar.success(
+            "Integridad SHA-256 verificada."
+        )
+
+        st.sidebar.caption("Registros disponibles:")
+
+        for archivo in rutas:
+            st.sidebar.text(archivo.name)
+
+        events, errores = process(*rutas)
+
+
 
     else:
         archivos = st.sidebar.file_uploader(

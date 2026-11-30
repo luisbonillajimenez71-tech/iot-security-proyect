@@ -85,6 +85,20 @@ if [[ ! -s "$PCAP" ]]; then
     exit 1
 fi
 
+# Verificar que el PCAP contiene paquetes.
+if ! FIRST_PACKET="$(tcpdump -nn -r "$PCAP" -c 1 2>/dev/null)"; then
+    echo "[ERROR] No se pudo leer la captura."
+    exit 1
+fi
+
+if [[ -z "$FIRST_PACKET" ]]; then
+    echo "[ERROR] No se capturaron paquetes."
+    echo "Verifique la interfaz, el filtro y el trafico."
+    echo "La captura se conserva como evidencia."
+    echo "Utilice otro identificador para repetir la prueba."
+    exit 1
+fi
+
 END="$(date --iso-8601=seconds)"
 
 echo "Fin: $END"
