@@ -397,10 +397,6 @@ def mostrar_analisis(relevantes):
         "ultima_vez": fila["Ultima"],
         "origen": "equipo de origen",
         "destino": "equipo de destino",
-        "solicitud": (
-            "Incluye medidas de mitigación concretas y ordenadas por "
-            "prioridad, y cómo verificar que funcionaron. Sé breve."
-        ),
     }
 
     # La respuesta queda guardada y solo se muestra para su hallazgo.

@@ -6,7 +6,10 @@ from google.genai import errors, types
 from configuracion import GEMINI_API_KEY
 
 # Crear cliente de Gemini
-cliente = genai.Client(api_key=GEMINI_API_KEY)
+cliente = genai.Client(
+    api_key=GEMINI_API_KEY,
+    http_options=types.HttpOptions(timeout=60000),
+)
 
 
 def analizar_evento(evento, modelo):
@@ -24,11 +27,13 @@ def analizar_evento(evento, modelo):
 
     1. Explicación del evento.
     2. Posibles riesgos.
-    3. Recomendaciones defensivas.
+    3. Recomendaciones de mitigación concretas, ordenadas por prioridad,
+       y cómo verificar que funcionaron.
     4. Limitaciones de la información disponible.
 
     No afirmes que existe un ataque sin evidencia.
     No inventes información.
+    Sé breve.
     Utiliza recomendaciones seguras y autorizadas.
     """
 
