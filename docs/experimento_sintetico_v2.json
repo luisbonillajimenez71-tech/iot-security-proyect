@@ -1,0 +1,120 @@
+{
+  "modo": "simulacion_offline",
+  "modelo": null,
+  "complejidad": null,
+  "segundos_generacion": null,
+  "metricas": {
+    "total": 7,
+    "VP": 4,
+    "VN": 2,
+    "FP": 0,
+    "FN": 1,
+    "tasa_deteccion": 80.0,
+    "precision": 100.0,
+    "exactitud": 85.71,
+    "falsos_positivos": 0.0,
+    "procesamiento_promedio_ms": 17.194
+  },
+  "casos": [
+    {
+      "case_id": "SIM-01",
+      "escenario": "SIM-01",
+      "nombre": "Trafico legitimo",
+      "esperado": false,
+      "detectado": false,
+      "resultado": "VN",
+      "eventos": 1,
+      "alertas": 0,
+      "categorias": [],
+      "procesamiento_ms": 15.17,
+      "avisos": []
+    },
+    {
+      "case_id": "SIM-02",
+      "escenario": "SIM-02",
+      "nombre": "Evento HTTP controlado",
+      "esperado": true,
+      "detectado": true,
+      "resultado": "VP",
+      "eventos": 2,
+      "alertas": 1,
+      "categorias": [
+        "Prueba controlada sintetica"
+      ],
+      "procesamiento_ms": 22.102,
+      "avisos": []
+    },
+    {
+      "case_id": "SIM-03",
+      "escenario": "SIM-03",
+      "nombre": "Escaneo sintetico",
+      "esperado": true,
+      "detectado": true,
+      "resultado": "VP",
+      "eventos": 12,
+      "alertas": 12,
+      "categorias": [
+        "Posible escaneo de puertos"
+      ],
+      "procesamiento_ms": 14.775,
+      "avisos": []
+    },
+    {
+      "case_id": "SIM-04",
+      "escenario": "SIM-04",
+      "nombre": "Protocolo inseguro simulado",
+      "esperado": true,
+      "detectado": true,
+      "resultado": "VP",
+      "eventos": 1,
+      "alertas": 1,
+      "categorias": [
+        "Servicio inseguro: Telnet"
+      ],
+      "procesamiento_ms": 13.043,
+      "avisos": []
+    },
+    {
+      "case_id": "SIM-05",
+      "escenario": "SIM-05",
+      "nombre": "Variantes sinteticas",
+      "esperado": true,
+      "detectado": false,
+      "resultado": "FN",
+      "eventos": 8,
+      "alertas": 0,
+      "categorias": [],
+      "procesamiento_ms": 15.429,
+      "avisos": []
+    },
+    {
+      "case_id": "SIM-06",
+      "escenario": "SIM-06",
+      "nombre": "Actividad mixta",
+      "esperado": true,
+      "detectado": true,
+      "resultado": "VP",
+      "eventos": 3,
+      "alertas": 1,
+      "categorias": [
+        "Prueba controlada sintetica"
+      ],
+      "procesamiento_ms": 25.145,
+      "avisos": []
+    },
+    {
+      "case_id": "SIM-07",
+      "escenario": "SIM-07",
+      "nombre": "Reevaluacion de seguridad",
+      "esperado": false,
+      "detectado": false,
+      "resultado": "VN",
+      "eventos": 1,
+      "alertas": 0,
+      "categorias": [],
+      "procesamiento_ms": 14.694,
+      "avisos": []
+    }
+  ],
+  "alcance_validacion": "Un caso por escenario; registros sinteticos offline. No ejecuta Suricata, Zeek, Gemini ni trafico real."
+}

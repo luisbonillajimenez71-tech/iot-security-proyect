@@ -18,34 +18,27 @@ from dashboard.pruebas_locales import (
 
 from simulator.inventario import generar_inventario
 
-st.set_page_config(
-    page_title="Inventario IoT",
-    page_icon="📡",
-    layout="wide"
-)
+from dashboard.ui import (iniciar_pagina, contexto, tabla_datos, grafico_barras, vacio, sensores, actividad_temporal)
+iniciar_pagina('Inventario IoT', 'Activos y servicios posibles inferidos de registros de Suricata y Zeek.', 'Históricos')
 
-st.title("📡 Inventario de dispositivos IoT")
-
-st.caption(
-    "Sistema inteligente de seguridad IoT - ITLA"
-)
+contexto("Históricos · procedencia sin verificar", "El inventario no confirma que un activo sea IoT ni que un servicio está disponible.")
 
 st.info(
-    "Identificacion pasiva de dispositivos mediante "
+    "Identificación pasiva de dispositivos mediante "
     "registros de Suricata y Zeek."
 )
 
-st.subheader("Configuracion del entorno")
+st.subheader("Configuración del entorno")
 
 entorno = st.selectbox(
     "Entorno",
-    ["Laboratorio", "Panaderia", "Siglo 21"]
+    ["Laboratorio", "Panadería", "Siglo 21"]
 )
 
 pruebas = listar_pruebas()
 
 if not pruebas:
-    st.warning("No hay pruebas almacenadas disponibles.")
+    vacio("No hay exportaciones disponibles", "Exporta una captura desde Kali con scripts/export.sh y coloca la carpeta completa con su manifiesto en LAB_DIR/export.")
     st.stop()
 
 prueba = st.selectbox(
@@ -93,14 +86,20 @@ if st.button(
 resultado = st.session_state.get("inventario_resultado")
 
 if not resultado:
+    vacio("Inventario pendiente", "Selecciona una exportación, indica la subred y pulsa Generar inventario. Solo se incluirán los activos observados en los registros.")
     st.stop()
+
+try:
+    subred_actual = str(ipaddress.IPv4Network(subred.strip(), strict=False))
+except ValueError:
+    subred_actual = None
 
 if (
     resultado["prueba"] != prueba
     or resultado["entorno"] != entorno
-    or resultado["subred"] != subred.strip()
+    or resultado["subred"] != subred_actual
 ):
-    st.info("La configuracion cambio. Genere un nuevo inventario.")
+    st.info("La configuración cambió. Genere un nuevo inventario.")
     st.stop()
 
 st.success("Integridad SHA-256 verificada.")
@@ -141,7 +140,7 @@ filas = []
 
 for d in dispositivos:
     filas.append({
-        "Direccion IP": d["ip"],
+        "Dirección IP": d["ip"],
         "Eventos": d["eventos"],
         "Alertas asociadas": d["alertas_ids"],
         "Protocolos": ", ".join(d["protocolos"]),
@@ -159,7 +158,7 @@ tabla = pd.DataFrame(filas)
 
 st.subheader("Dispositivos observados")
 
-st.dataframe(
+tabla_datos(
     tabla,
     hide_index=True,
     width="stretch"
@@ -167,8 +166,8 @@ st.dataframe(
 
 st.subheader("Actividad por dispositivo")
 
-st.bar_chart(
-    tabla.set_index("Direccion IP")[
+grafico_barras(
+    tabla.set_index("Dirección IP")[
         ["Eventos", "Alertas asociadas"]
     ]
 )

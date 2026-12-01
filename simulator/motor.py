@@ -17,7 +17,7 @@ def generar_registros(caso, indice=1, inicio=None):
     suricata = []
     zeek = []
 
-    def conexion(puerto, segundo=0):
+    def conexion(puerto, segundo=0, protocolo="tcp"):
         momento = inicio + timedelta(seconds=segundo)
 
         zeek.append({
@@ -27,7 +27,7 @@ def generar_registros(caso, indice=1, inicio=None):
             "id.orig_p": 50000 + len(zeek),
             "id.resp_h": destino,
             "id.resp_p": puerto,
-            "proto": "tcp",
+            "proto": protocolo,
             "duration": 0.2,
             "orig_bytes": 100,
             "resp_bytes": 200,
@@ -86,8 +86,27 @@ def generar_registros(caso, indice=1, inicio=None):
         conexion(443)
         esperado = False
 
+    elif escenario in ("SIM-08", "SIM-12"):
+        conexion(1883 if escenario == "SIM-08" else 21)
+        esperado = True
+
+    elif escenario in ("SIM-09", "SIM-10"):
+        conexion(443 if escenario == "SIM-09" else 9000)
+        zeek.append({"ts": (inicio + timedelta(seconds=1)).timestamp(), "uid": f"AVISO-{indice}",
+                     "id.orig_h": origen, "id.orig_p": 51000, "id.resp_h": destino,
+                     "id.resp_p": 443 if escenario == "SIM-09" else 9000, "proto": "tcp",
+                     "note": "SIMULACION::Autenticacion_repetida" if escenario == "SIM-09" else "SIMULACION::Comunicacion_inesperada"})
+        esperado = True
+
+    elif escenario == "SIM-11":
+        conexion(53, protocolo="udp")
+        esperado = False
+
     else:
         raise ValueError("Escenario no reconocido.")
+
+    for registro in suricata + zeek:
+        registro.update(synthetic=True, simulation_case_id=caso["case_id"], simulation_scenario=escenario)
 
     return {
         "case_id": caso["case_id"],

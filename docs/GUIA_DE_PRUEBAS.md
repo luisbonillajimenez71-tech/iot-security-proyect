@@ -1,5 +1,9 @@
 # Guía de despliegue y pruebas del sistema de seguridad IoT
 
+> Documento histórico del prototipo. El resultado de la auditoría v2 y los límites
+> actuales de validación están en [ESTADO_V2.md](ESTADO_V2.md). Las versiones de sensores
+> mencionadas aquí no se volvieron a verificar durante la auditoría final.
+
 **Proyecto:** Sistema Inteligente de Seguridad Proactiva para Entornos IoT mediante Inteligencia Artificial.
 
 **Institución:** Instituto Tecnológico de las Américas (ITLA).

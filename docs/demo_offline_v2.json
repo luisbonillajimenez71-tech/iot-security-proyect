@@ -1,0 +1,53 @@
+{
+  "tipo": "demostracion_sintetica_offline",
+  "session_id": "e8207ee5-5b1e-4dc6-ba9d-23a26471c4ca",
+  "estado": "completada",
+  "creada_utc": "2026-12-01T15:44:13.800407+00:00",
+  "inicio_eventos_ficticios": "2026-11-25T14:00:00+00:00",
+  "inventario": 13,
+  "registros": 35,
+  "avisos": [],
+  "matriz": {
+    "VP": 8,
+    "FN": 1,
+    "FP": 0,
+    "VN": 3
+  },
+  "metricas": {
+    "modalidad": "sintetica",
+    "ejecuciones": 1,
+    "clasificacion_sintetica": {
+      "total": 12,
+      "VP": 8,
+      "VN": 3,
+      "FP": 0,
+      "FN": 1,
+      "tasa_deteccion": 88.89,
+      "precision": 100.0,
+      "exactitud": 91.67,
+      "falsos_positivos": 0.0,
+      "procesamiento_promedio_ms": 18.26
+    },
+    "deteccion_ids_real": null,
+    "disponibilidad": null,
+    "duracion_ejecucion_ms": 303.672
+  },
+  "zip_sha256": "6590876c898afc226e22156c07ce44647c5d5b737bc348322b7f13181b67eefe",
+  "archivos_zip_verificados": [
+    "sesion.json",
+    "metricas.csv",
+    "evidencias/0f4f6754-8514-419d-90d3-6de50e7d1208-eve.json",
+    "evidencias/76435ffb-bd78-4d58-9696-70169540c194-zeek_conn.json",
+    "evidencias/e8852ebe-bd81-4cfe-a4c8-04774593e2ab-resultados.json",
+    "evidencias/617424fe-3a3d-42f7-8b69-a9db7b085f18-resultados.csv",
+    "evidencias/5fd46b2f-f14e-4140-a32b-ad549e58f9a7-inventario.json",
+    "evidencias/a346b56e-0123-4b42-afd6-5fbe87e820b5-correlacion_sintetica.json",
+    "evidencias/e2e0dafc-e61d-4a2c-bdac-697ebfbbfd37-matriz_confusion.json",
+    "evidencias/18816488-b2ee-49b4-b6bd-7ca4d654c95f-recomendaciones_offline.json",
+    "evidencias/eb17d434-4cf5-4a0f-9e39-936cc6207764-metricas_experimentales.json",
+    "evidencias/b6c016c8-b7f1-48af-b87b-6f0e568cf876-metricas_detalladas.csv",
+    "SHA256SUMS.txt"
+  ],
+  "sensores": "No iniciados ni verificados",
+  "recomendaciones": "Texto offline predefinido; no Gemini"
+}

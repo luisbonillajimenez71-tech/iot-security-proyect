@@ -1,68 +1,43 @@
+"""Análisis defensivo opcional. Ningún cliente ni archivo de entorno al importar."""
 import json
-
-from google import genai
-from google.genai import errors, types
-
-from configuracion import GEMINI_API_KEY
-
-# Crear cliente de Gemini
-cliente = genai.Client(
-    api_key=GEMINI_API_KEY,
-    http_options=types.HttpOptions(timeout=60000),
-)
+from evaluation.privacy import sanitizar
 
 
-def analizar_evento(evento, modelo):
-    """
-    Analiza un evento de seguridad IoT
-    y genera explicaciones y recomendaciones.
-    """
-
-    instrucciones = """
-    Eres un asistente de análisis defensivo de seguridad IoT.
-
-    Analiza el evento proporcionado y responde en español.
-
-    Incluye:
-
-    1. Explicación del evento.
-    2. Posibles riesgos.
-    3. Recomendaciones de mitigación concretas, ordenadas por prioridad,
-       y cómo verificar que funcionaron.
-    4. Limitaciones de la información disponible.
-
-    No afirmes que existe un ataque sin evidencia.
-    No inventes información.
-    Sé breve.
-    Utiliza recomendaciones seguras y autorizadas.
-    """
-
+def analizar_evento(evento, modelo=None):
+    # Construir la lista permitida antes de cargar credenciales o usar un proveedor.
+    seguro = sanitizar(evento)
     try:
-        respuesta = cliente.models.generate_content(
-            model=modelo,
-            contents=json.dumps(evento, ensure_ascii=False),
-            config=types.GenerateContentConfig(
-                system_instruction=instrucciones,
-                # El razonamiento del modelo también consume este límite.
-                max_output_tokens=4096,
-            ),
-        )
-
-        return respuesta.text or ""
-
-    except errors.APIError as error:
-        if error.code in (401, 403):
-            causa = "revisar la clave de Gemini."
-        elif error.code == 404:
-            causa = "el modelo indicado no está disponible."
-        elif error.code == 429:
-            causa = "se alcanzó un límite de solicitudes."
-        else:
-            causa = "Gemini rechazó la solicitud."
-        return f"Error {error.code}: {causa} {error.message or ''}"
-
+        from google import genai
+        from google.genai import types
+        from configuracion import credenciales
+        clave, configurado = credenciales()
+        cliente = genai.Client(api_key=clave, http_options=types.HttpOptions(timeout=60000))
+        try:
+            respuesta = cliente.models.generate_content(
+                model=modelo or configurado,
+                contents=json.dumps(seguro, ensure_ascii=False),
+                config=types.GenerateContentConfig(
+                    system_instruction=(
+                        "Analiza en español el resumen agregado y su contexto explícito. Distingue datos sintéticos, "
+                        "registros históricos y resultados de campo. Una alerta sintética nunca es un ataque real. "
+                        "Disponibilidad de ICMP, HTTP o TCP/TLS no es evidencia de vulnerabilidad. Las alertas IDS "
+                        "son indicios sin confirmación, no ataques probados. Esta plataforma no confirma vulnerabilidades; "
+                        "no conviertas ausencia de confirmación en prueba de ausencia. No afirmes causalidad. "
+                        "Responde con cinco secciones Markdown: ## Resumen, ## Evidencia disponible, ## Riesgos, "
+                        "## Recomendaciones priorizadas, ## Limitaciones. Prioriza mitigaciones defensivas y formas "
+                        "de verificación no destructivas. No generes comandos ejecutables ni apliques cambios."
+                    ), max_output_tokens=4096,
+                ),
+            )
+            return respuesta.text or ""
+        finally:
+            cliente.close()
     except Exception as error:
-        return (
-            "Error inesperado durante el análisis: "
-            + type(error).__name__
-        )
+        code = getattr(error, "code", None)
+        if code in (401, 403):
+            return "Error: credencial no autorizada; revisa la configuración de IA."
+        if code == 429:
+            return "Error: cuota de IA alcanzada; vuelve a intentar más tarde."
+        if code == 404:
+            return "Error: modelo de IA no disponible."
+        return "Error: IA no disponible; revisa credencial, modelo y conectividad autorizada."

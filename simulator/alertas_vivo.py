@@ -42,10 +42,12 @@ def leer_alertas(limite=100):
         except (ValueError, UnicodeError):
             continue
 
-        if evento.get("event_type") != "alert":
+        if not isinstance(evento, dict) or evento.get("event_type") != "alert":
             continue
 
         alerta = evento.get("alert", {})
+        if not isinstance(alerta, dict) or not isinstance(alerta.get("signature", ""), str):
+            continue
 
         alertas.append({
             "fecha": evento.get("timestamp"),

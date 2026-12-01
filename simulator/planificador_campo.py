@@ -26,20 +26,26 @@ CATALOGO.update({
 })
 
 
-def generar_plan_campo(permitidos):
-    from google import genai
-    from google.genai import types
-    from configuracion import GEMINI_API_KEY, GEMINI_MODEL
+def validar_plan_campo(datos, permitidos):
+    if not isinstance(datos, dict) or set(datos) != {"casos"}:
+        raise ValueError("Se requiere exclusivamente una lista de casos.")
+    casos = datos["casos"]
+    if not isinstance(casos, list) or not casos or len(casos) > len(CATALOGO):
+        raise ValueError("Plan inválido.")
+    if any(type(c) is not str or c not in CATALOGO or c not in permitidos for c in casos):
+        raise ValueError("Verificación no permitida.")
+    if len(set(casos)) != len(casos):
+        raise ValueError("Verificaciones duplicadas.")
+    return [{"id": c, **CATALOGO[c]} for c in casos]
 
+
+def generar_plan_campo(permitidos):
     if not permitidos or any(
         x not in CATALOGO for x in permitidos
     ):
         raise ValueError("Catalogo no valido.")
 
-    cliente = genai.Client(
-        api_key=GEMINI_API_KEY,
-        http_options=types.HttpOptions(timeout=60000)
-    )
+    from evaluation.gemini import solicitar_json
 
     solicitud = {
         "catalogo": {
@@ -59,18 +65,9 @@ def generar_plan_campo(permitidos):
 
     inicio = perf_counter()
 
-    respuesta = cliente.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=json.dumps(solicitud),
-        config=types.GenerateContentConfig(
-            system_instruction=instrucciones,
-            response_mime_type="application/json",
-            max_output_tokens=1024
-        )
-    )
-
-    datos = json.loads(respuesta.text or "{}")
-    casos = datos.get("casos")
+    datos, GEMINI_MODEL = solicitar_json(solicitud, instrucciones, 1024)
+    validados = validar_plan_campo(datos, permitidos)
+    casos = [c["id"] for c in validados]
 
     if not isinstance(casos, list) or not casos:
         raise ValueError("Plan invalido.")

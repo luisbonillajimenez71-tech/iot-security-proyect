@@ -1,6 +1,7 @@
 """Convierte registros de Suricata y Zeek al esquema común de eventos."""
 import hashlib
 import json
+import ipaddress
 from datetime import datetime, timezone
 
 FIELDS = (
@@ -27,8 +28,9 @@ def to_utc(value):
 
 def _port(value):
     try:
-        return int(value)
-    except (TypeError, ValueError):
+        number = int(value)
+        return number if not isinstance(value, bool) and 0 <= number <= 65535 else None
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -38,6 +40,15 @@ def _event(raw, **values):
     canonical = json.dumps(raw, sort_keys=True, default=str)
     event["id"] = hashlib.sha256(canonical.encode()).hexdigest()[:12]
     return event
+
+
+def _ip(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        return str(ipaddress.ip_address(value))
+    except ValueError:
+        return None
 
 
 def _from_suricata(raw):
@@ -51,13 +62,13 @@ def _from_suricata(raw):
         or to_utc(raw.get("timestamp")),
         source="suricata",
         type=kind,
-        src_ip=raw.get("src_ip"),
+        src_ip=_ip(raw.get("src_ip")),
         src_port=_port(raw.get("src_port")),
-        dst_ip=raw.get("dest_ip"),
+        dst_ip=_ip(raw.get("dest_ip")),
         dst_port=_port(raw.get("dest_port")),
-        protocol=(raw.get("proto") or "").upper() or None,
-        signature=section.get("signature") if kind == "alert" else None,
-        category=section.get("category") if kind == "alert" else None,
+        protocol=raw["proto"].upper() if isinstance(raw.get("proto"), str) else None,
+        signature=section.get("signature") if kind == "alert" and isinstance(section.get("signature"), str) else None,
+        category=section.get("category") if kind == "alert" and isinstance(section.get("category"), str) else None,
         details={**section},
     )
 
@@ -80,12 +91,12 @@ def _from_zeek(raw):
         timestamp=to_utc(raw.get("ts")),
         source="zeek",
         type=kind,
-        src_ip=raw.get("id.orig_h"),
+        src_ip=_ip(raw.get("id.orig_h")),
         src_port=_port(raw.get("id.orig_p")),
-        dst_ip=raw.get("id.resp_h"),
+        dst_ip=_ip(raw.get("id.resp_h")),
         dst_port=_port(raw.get("id.resp_p")),
-        protocol=(raw.get("proto") or "").upper() or None,
-        signature=raw.get("note"),
+        protocol=raw["proto"].upper() if isinstance(raw.get("proto"), str) else None,
+        signature=raw.get("note") if isinstance(raw.get("note"), str) else None,
         details={k: v for k, v in raw.items() if k not in base},
     )
 

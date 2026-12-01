@@ -16,17 +16,10 @@ from simulator.campo import (
     verificar_http,
 )
 
-st.set_page_config(
-    page_title="Pruebas de campo IoT",
-    page_icon="🌐",
-    layout="wide"
-)
+from dashboard.ui import (iniciar_pagina, contexto, tabla_datos, grafico_barras, vacio, sensores, actividad_temporal)
+iniciar_pagina('Pruebas de campo', 'Verificaciones no destructivas con alcance y autorización explícitos.', 'Campo autorizado')
 
-st.title("🌐 Pruebas de campo IoT")
-
-st.caption(
-    "Sistema inteligente de seguridad IoT - ITLA"
-)
+contexto("Verificaciones reales", "Ninguna comprobación se ejecuta hasta confirmar el alcance y pulsar el botón de ejecución.")
 
 st.info(
     "Validaciones reales no destructivas sobre "
@@ -84,7 +77,7 @@ if plan_campo:
             f"Tiempo: {plan_campo['tiempo_generacion']} s"
         )
 
-        st.dataframe(
+        tabla_datos(
             pd.DataFrame(plan_campo["casos"]),
             hide_index=True
         )
@@ -102,11 +95,11 @@ if plan_campo:
 
 st.divider()
 
-st.subheader("Configuracion del entorno")
+st.subheader("Configuración del entorno")
 
 entorno = st.selectbox(
     "Entorno",
-    ["Laboratorio", "Panaderia", "Siglo 21"]
+    ["Laboratorio", "Panadería", "Siglo 21"]
 )
 
 subred = st.text_input(
@@ -169,7 +162,7 @@ else:
         st.warning("No se observaron dispositivos.")
         st.stop()
 
-    st.dataframe(
+    tabla_datos(
         pd.DataFrame(equipos),
         hide_index=True
     )
@@ -180,7 +173,7 @@ else:
         "Modalidad de seleccion",
         [
             "Dispositivo individual",
-            "Seleccion multiple",
+            "Selección multiple",
             "Todos los observados"
         ]
     )
@@ -193,7 +186,7 @@ else:
             )
         ]
 
-    elif modalidad == "Seleccion multiple":
+    elif modalidad == "Selección multiple":
         seleccion = st.multiselect(
             "Seleccionar dispositivos",
             direcciones
@@ -236,7 +229,7 @@ else:
 
 
 
-# Ejecucion de verificaciones autorizadas
+# Ejecución de verificaciones autorizadas
 
 from datetime import datetime, timezone
 import hashlib
@@ -244,7 +237,7 @@ import time
 
 modo_ejecucion = st.radio(
     "Modo de ejecucion",
-    ["Verificacion manual", "Plan generado por IA"],
+    ["Verificación manual", "Plan generado por IA"],
     key="modo_ejecucion_campo"
 )
 
@@ -292,6 +285,10 @@ if "CAM-04" in casos:
         "Puerto TLS autorizado",
         [443, 8443]
     )
+
+if not subred.strip() or not seleccion:
+    vacio("Define el alcance antes de ejecutar", "Indica una subred y al menos un dispositivo autorizado. La correlación histórica está disponible de forma independiente en el menú lateral.")
+    st.stop()
 
 try:
     destinos = list(dict.fromkeys(
@@ -444,7 +441,7 @@ if lote and lote["clave"] == clave:
 
     tabla = pd.DataFrame(resultados)
 
-    st.dataframe(tabla, hide_index=True)
+    tabla_datos(tabla, hide_index=True)
 
     st.download_button(
         "Descargar evidencias JSON",
@@ -471,175 +468,4 @@ if lote and lote["clave"] == clave:
 
 
 
-# MODULO DE CORRELACION IDS
-
-from simulator.correlacion import correlacionar
-from dashboard.pruebas_locales import (
-    listar_pruebas,
-    verificar_prueba
-)
-
-st.divider()
-st.header("Correlacion de eventos IDS")
-
-st.caption(
-    "Relaciona las verificaciones realizadas "
-    "con los registros de Suricata y Zeek."
-)
-
-evidencia_ids = st.file_uploader(
-    "Evidencia JSON de las verificaciones",
-    type=["json"],
-    key="evidencia_correlacion"
-)
-
-pruebas_ids = listar_pruebas()
-
-if pruebas_ids:
-    prueba_ids = st.selectbox(
-        "Captura asociada a las verificaciones",
-        pruebas_ids,
-        key="captura_correlacion"
-    )
-
-    ip_sensor_ids = st.text_input(
-        "Direccion IP del sensor durante la prueba",
-        key="ip_sensor_correlacion"
-    )
-
-    st.caption(
-        "Seleccione una captura realizada durante "
-        "las mismas verificaciones."
-    )
-
-    if st.button(
-        "Correlacionar con Suricata y Zeek",
-        key="ejecutar_correlacion"
-    ):
-        st.session_state.pop(
-            "resultado_correlacion", None
-        )
-
-        try:
-            if evidencia_ids is None:
-                raise ValueError(
-                    "Seleccione una evidencia JSON."
-                )
-
-            import json
-
-            datos = json.loads(
-                evidencia_ids.getvalue()
-            )
-
-            if isinstance(datos, dict):
-                datos = datos.get("resultados")
-
-            if not isinstance(datos, list) or not datos:
-                raise ValueError(
-                    "Formato de evidencia no reconocido."
-                )
-
-            for dato in datos:
-                if not isinstance(dato, dict):
-                    raise ValueError(
-                        "Registro de prueba invalido."
-                    )
-
-                for campo in (
-                    "destino", "caso",
-                    "inicio_utc", "fin_utc"
-                ):
-                    if not dato.get(campo):
-                        raise ValueError(
-                            f"Campo requerido: {campo}"
-                        )
-
-            rutas_ids = verificar_prueba(prueba_ids)
-
-            resultado_ids = correlacionar(
-                datos,
-                rutas_ids,
-                ip_sensor_ids.strip()
-            )
-
-            resultado_ids["captura"] = prueba_ids
-            resultado_ids["ip_sensor"] = ip_sensor_ids
-            resultado_ids["evidencia"] = evidencia_ids.name
-
-            st.session_state[
-                "resultado_correlacion"
-            ] = resultado_ids
-
-        except (ValueError, OSError, TypeError, KeyError) as error:
-            st.error(str(error))
-
-else:
-    st.info("No hay capturas almacenadas.")
-
-resultado_ids = st.session_state.get(
-    "resultado_correlacion"
-)
-
-if resultado_ids:
-    import json
-    import pandas as pd
-
-    st.subheader("Resultados de correlacion")
-
-    st.caption(
-        "Captura analizada: "
-        + resultado_ids["captura"]
-    )
-
-    columnas_ids = st.columns(3)
-
-    columnas_ids[0].metric(
-        "Comprobaciones",
-        resultado_ids["total_comprobaciones"]
-    )
-
-    columnas_ids[1].metric(
-        "Con eventos asociados",
-        resultado_ids["con_eventos"]
-    )
-
-    columnas_ids[2].metric(
-        "Con alertas asociadas",
-        resultado_ids["con_alertas"]
-    )
-
-    tabla_ids = pd.DataFrame(
-        resultado_ids["resultados"]
-    )
-
-    st.dataframe(tabla_ids)
-
-    if resultado_ids["avisos"]:
-        with st.expander("Avisos de procesamiento"):
-            for aviso in resultado_ids["avisos"]:
-                st.text(aviso)
-
-    st.download_button(
-        "Descargar correlacion JSON",
-        json.dumps(
-            resultado_ids,
-            indent=4,
-            ensure_ascii=False
-        ),
-        file_name="correlacion_ids.json",
-        mime="application/json"
-    )
-
-    st.download_button(
-        "Descargar correlacion CSV",
-        tabla_ids.to_csv(index=False),
-        file_name="correlacion_ids.csv",
-        mime="text/csv"
-    )
-
-    st.warning(
-        "La coincidencia temporal y de direcciones "
-        "no demuestra causalidad. Una alerta asociada "
-        "no confirma necesariamente un ataque."
-    )
+st.info("La correlación de evidencias está disponible en el módulo Correlación IDS del menú lateral.")

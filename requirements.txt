@@ -1,5 +1,7 @@
-streamlit
-pandas
-plotly
-google-genai
-python-dotenv
+# Dependencias directas observadas en la validación local v2 (Python >=3.11).
+# No es un lock de dependencias transitivas; instalación limpia Kali pendiente.
+streamlit==1.67.0
+pandas==3.1.1
+plotly==7.2.0
+google-genai==3.6.1
+python-dotenv==1.2.4

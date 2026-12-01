@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 from time import perf_counter
 from collections import Counter
+from datetime import timedelta
 
 from core import process
 from simulator.motor import generar_registros
@@ -17,16 +18,20 @@ def escribir_jsonl(ruta, registros):
             archivo.write(json.dumps(registro) + "\n")
 
 
-def ejecutar_plan(plan):
+def ejecutar_plan(plan, conservar_registros=False, inicio=None):
     casos = plan["casos"]
 
     if not 1 <= len(casos) <= 50:
         raise ValueError("Cantidad de casos no permitida.")
 
     resultados = []
+    registros = {"suricata": [], "zeek": []}
 
     for indice, caso in enumerate(casos, 1):
-        datos = generar_registros(caso, indice)
+        datos = generar_registros(caso, indice, inicio=inicio + timedelta(minutes=indice - 1) if inicio else None)
+        if conservar_registros:
+            registros["suricata"].extend(datos["suricata"])
+            registros["zeek"].extend(datos["zeek"])
 
         with tempfile.TemporaryDirectory() as carpeta:
             base = Path(carpeta)
@@ -37,11 +42,11 @@ def ejecutar_plan(plan):
             escribir_jsonl(eve, datos["suricata"])
             escribir_jsonl(zeek, datos["zeek"])
 
-            inicio = perf_counter()
+            inicio_procesamiento = perf_counter()
 
             eventos, avisos = process(eve, zeek)
 
-            duracion = perf_counter() - inicio
+            duracion = perf_counter() - inicio_procesamiento
 
         relevantes = [
             e for e in eventos
@@ -59,6 +64,7 @@ def ejecutar_plan(plan):
         }[(esperado, detectado)]
 
         resultados.append({
+            "modalidad": "sintetica",
             "case_id": datos["case_id"],
             "escenario": datos["escenario"],
             "nombre": datos["nombre"],
@@ -86,7 +92,7 @@ def ejecutar_plan(plan):
     def porcentaje(a, b):
         return round(a / b * 100, 2) if b else None
 
-    return {
+    reporte = {
         "modo": "simulacion_offline",
         "modelo": plan.get("modelo"),
         "complejidad": plan.get("complejidad"),
@@ -108,3 +114,6 @@ def ejecutar_plan(plan):
         },
         "casos": resultados
     }
+    if conservar_registros:
+        reporte["registros"] = registros
+    return reporte

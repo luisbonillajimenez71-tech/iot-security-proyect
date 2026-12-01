@@ -12,6 +12,8 @@ from simulator.escenarios import (
 def validar_plan(plan, cantidad):
     if not isinstance(plan, dict):
         raise ValueError("Formato de plan invalido.")
+    if set(plan) != {"casos"}:
+        raise ValueError("El plan solo admite una lista de casos.")
 
     casos = plan.get("casos")
 
@@ -26,6 +28,8 @@ def validar_plan(plan, cantidad):
     for numero, caso in enumerate(casos, start=1):
         if not isinstance(caso, dict):
             raise ValueError("Caso invalido.")
+        if set(caso) != {"escenario"} or not isinstance(caso["escenario"], str):
+            raise ValueError("Cada caso solo admite un identificador de escenario.")
 
         escenario = obtener_escenario(
             caso.get("escenario")
@@ -52,16 +56,7 @@ def generar_plan(cantidad=5, complejidad="basica"):
     ):
         raise ValueError("Complejidad invalida.")
 
-    from google import genai
-    from google.genai import types
-    from configuracion import GEMINI_API_KEY, GEMINI_MODEL
-
-    cliente = genai.Client(
-        api_key=GEMINI_API_KEY,
-        http_options=types.HttpOptions(
-            timeout=60000
-        ),
-    )
+    from evaluation.gemini import solicitar_json
 
     solicitud = {
         "cantidad": cantidad,
@@ -90,24 +85,12 @@ def generar_plan(cantidad=5, complejidad="basica"):
 
     inicio = perf_counter()
 
-    respuesta = cliente.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=json.dumps(
-            solicitud,
-            ensure_ascii=False
-        ),
-        config=types.GenerateContentConfig(
-            system_instruction=instrucciones,
-            response_mime_type="application/json",
-            max_output_tokens=4096,
-        ),
-    )
+    plan, GEMINI_MODEL = solicitar_json(solicitud, instrucciones, 4096)
 
     segundos = round(
         perf_counter() - inicio, 3
     )
 
-    plan = json.loads(respuesta.text or "{}")
     casos = validar_plan(plan, cantidad)
 
     return {

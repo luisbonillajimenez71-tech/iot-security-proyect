@@ -6,6 +6,7 @@ __pycache__/
 *.pcapng
 eve*.json
 !data/sample/eve.json
+!data/demo/eve.json
 events.json
 data/panaderia/
 data/centro-medico/
@@ -16,3 +17,11 @@ data/centro-medico/
 *.pcapng
 .env
 .venv-backup-*/
+
+# Sesiones y artefactos locales (LAB_DIR debe mantenerse fuera del repositorio)
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+/evaluations/
+/data/evaluations/

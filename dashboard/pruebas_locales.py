@@ -38,7 +38,7 @@ def listar_pruebas():
     )
 
 
-def verificar_prueba(nombre):
+def verificar_prueba(nombre, *, con_datos=False):
     """Verifica los hashes y devuelve las rutas autorizadas."""
 
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", nombre):
@@ -63,7 +63,7 @@ def verificar_prueba(nombre):
             raise ValueError("Manifiesto de integridad invalido.")
 
         esperado, archivo = partes
-        archivo = archivo.removeprefix("./")
+        archivo = archivo.removeprefix("*").removeprefix("./")
 
         if archivo not in ARCHIVOS_PERMITIDOS:
             raise ValueError("Archivo no permitido en el manifiesto.")
@@ -80,6 +80,7 @@ def verificar_prueba(nombre):
         raise ValueError("Falta el registro principal de Suricata.")
 
     rutas = []
+    datos = {}
 
     for archivo in ARCHIVOS_PERMITIDOS:
         ruta = carpeta / archivo
@@ -93,11 +94,19 @@ def verificar_prueba(nombre):
             raise ValueError(f"Archivo no encontrado o invalido: {archivo}")
 
         with ruta.open("rb") as contenido:
-            actual = hashlib.file_digest(contenido, "sha256").hexdigest()
+            if con_datos:
+                data = contenido.read(32 * 1024 * 1024 + 1)
+                if len(data) > 32 * 1024 * 1024:
+                    raise ValueError("El archivo supera 32 MiB; prepara un segmento de evidencia.")
+                actual = hashlib.sha256(data).hexdigest()
+            else:
+                actual = hashlib.file_digest(contenido, "sha256").hexdigest()
 
         if actual != hashes[archivo]:
             raise ValueError(f"Integridad incorrecta: {archivo}")
 
         rutas.append(ruta)
+        if con_datos:
+            datos[archivo] = data
 
-    return rutas
+    return datos if con_datos else rutas

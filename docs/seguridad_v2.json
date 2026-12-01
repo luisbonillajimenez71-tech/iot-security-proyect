@@ -1,0 +1,11 @@
+{
+  "archivos_versionados": 54,
+  "archivos_nuevos": 27,
+  "archivos_inspeccionados": 79,
+  "contenido_excluido": [
+    ".env.example"
+  ],
+  "coincidencias_alta_confianza": [],
+  "archivos_sensibles_versionados_por_extension": [],
+  "alcance": "Indice Git y arbol de trabajo; no historial, .env ni plantillas .env; patrones, no certificacion de ausencia de todo dato personal."
+}

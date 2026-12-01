@@ -31,7 +31,7 @@ def _port_scans(events):
         # Solo conexiones: las respuestas DNS llegan a muchos puertos del cliente
         # y no son un escaneo.
         if (event["type"] in ("flow", "conn") and event["timestamp"]
-                and event["dst_port"] is not None):
+                and event["src_ip"] and event["dst_ip"] and event["dst_port"] is not None):
             groups[(event["src_ip"], event["dst_ip"])].append(event)
 
     for group in groups.values():
@@ -53,6 +53,7 @@ def classify(events):
         event["severity"] = "info"
         if event["source"] == "suricata" and event["type"] == "alert":
             level = (event["details"] or {}).get("severity")
+            level = level if type(level) is int else None
             event["severity"] = SURICATA_SEVERITY.get(level, "baja")
             event["category"] = event["category"] or "Alerta de Suricata"
         elif event["source"] == "zeek" and event["type"] == "notice":

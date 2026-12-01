@@ -12,6 +12,14 @@ def read_log(path):
     text = Path(path).read_text(encoding="utf-8-sig", errors="replace").strip()
     records, errors = [], []
 
+    if text.startswith("{"):
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError:
+            pass  # JSONL: continuar con el tratamiento tolerante por línea.
+        else:
+            return [data], []
+
     if text.startswith("["):
         try:
             data = json.loads(text)

@@ -3,6 +3,7 @@
 import ipaddress
 import subprocess
 import http.client
+import platform
 
 from datetime import datetime, timezone
 from time import perf_counter
@@ -38,8 +39,9 @@ def verificar_conectividad(destino, subred):
     ip = validar_destino(destino, subred)
     inicio = perf_counter()
 
+    argumentos = ["ping", "-n", "2", "-w", "2000", ip] if platform.system() == "Windows" else ["ping", "-c", "2", "-W", "2", ip]
     proceso = subprocess.run(
-        ["ping", "-c", "2", "-W", "2", ip],
+        argumentos,
         capture_output=True,
         text=True,
         timeout=10

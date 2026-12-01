@@ -1,5 +1,8 @@
 # Inicio rápido - IoT Security v1.2
 
+> Esta guía conserva el flujo de sensor v1.2. Para la interfaz integrada, sesiones,
+> pruebas verificadas y demostración de la candidata v2, consultar [ESTADO_V2.md](ESTADO_V2.md).
+
 ## 1. Requisitos recomendados
 
 - Máquina virtual Kali Linux.

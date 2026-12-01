@@ -4,7 +4,11 @@ address = "localhost"
 
 [theme]
 base = "dark"
-primaryColor = "#3987e5"
-backgroundColor = "#0f141b"
-secondaryBackgroundColor = "#171e28"
-textColor = "#e8eef7"
+primaryColor = "#4c9aff"
+backgroundColor = "#0b1220"
+secondaryBackgroundColor = "#121e2e"
+textColor = "#e4edfa"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false

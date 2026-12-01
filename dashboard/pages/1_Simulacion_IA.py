@@ -13,31 +13,23 @@ if str(BASE) not in sys.path:
 from simulator.escenarios import listar_escenarios
 from simulator.evaluador import ejecutar_plan
 
-st.set_page_config(
-    page_title="Simulacion de ataques con IA",
-    page_icon="🧪",
-    layout="wide"
-)
-
-st.title("🧪 Simulacion de ataques con IA")
-
-st.caption(
-    "Sistema inteligente de seguridad IoT - ITLA"
-)
+from dashboard.ui import (iniciar_pagina, contexto, tabla_datos, grafico_barras, vacio, sensores, actividad_temporal)
+iniciar_pagina('Simulación sintética', 'Evalúa escenarios con registros sintéticos sin generar tráfico contra dispositivos.', 'Sintéticos')
+st.caption("La planificación consulta Gemini. La ejecución evalúa registros sintéticos de forma local.")
 
 st.info(
-    "Simulacion offline mediante registros sinteticos. "
+    "Simulación offline mediante registros sintéticos. "
     "No se generan ataques ni conexiones contra equipos reales."
 )
 
-st.subheader("Configuracion")
+st.subheader("Configuración")
 
 col1, col2 = st.columns(2)
 
 with col1:
     cantidad = st.slider(
         "Cantidad de escenarios",
-        min_value=1,
+        min_value=2,
         max_value=20,
         value=5
     )
@@ -46,11 +38,12 @@ with col2:
     complejidad = st.selectbox(
         "Complejidad",
         ["basica", "intermedia", "avanzada"],
+        format_func=lambda x: {"basica": "Básica", "intermedia": "Intermedia", "avanzada": "Avanzada"}[x],
         index=1
     )
 
-with st.expander("Catalogo de escenarios"):
-    st.dataframe(
+with st.expander("Catálogo de escenarios"):
+    tabla_datos(
         pd.DataFrame(listar_escenarios()),
         hide_index=True
     )
@@ -81,6 +74,15 @@ if st.button(
 
 plan = st.session_state.get("sim_plan")
 
+if plan and (plan.get("cantidad") != cantidad or plan.get("complejidad") != complejidad):
+    st.session_state.pop("sim_plan", None)
+    st.session_state.pop("sim_resultado", None)
+    plan = None
+    st.info("La configuración cambió. Genera un nuevo plan para los parámetros seleccionados.")
+
+if not plan:
+    vacio("Plan de simulación pendiente", "Selecciona la cantidad y complejidad, genera un plan y revisa los escenarios antes de ejecutarlos.")
+
 if plan:
     st.subheader("Plan generado por IA")
 
@@ -89,13 +91,13 @@ if plan:
         f"Tiempo: {plan.get('segundos_generacion')} s"
     )
 
-    st.dataframe(
+    tabla_datos(
         pd.DataFrame(plan["casos"]),
         hide_index=True
     )
 
     if st.button(
-        "Ejecutar simulacion offline",
+        "Ejecutar simulación offline",
         type="primary"
     ):
         st.session_state.pop("sim_resultado", None)
@@ -130,11 +132,11 @@ if resultado:
     columnas = st.columns(4)
 
     columnas[0].metric(
-        "Deteccion",
+        "Detección",
         porcentaje(m["tasa_deteccion"])
     )
     columnas[1].metric(
-        "Precision",
+        "Precisión",
         porcentaje(m["precision"])
     )
     columnas[2].metric(
@@ -154,11 +156,11 @@ if resultado:
     tabla = pd.DataFrame(resultado["casos"])
 
     st.subheader("Detalle de los escenarios")
-    st.dataframe(tabla, hide_index=True)
+    tabla_datos(tabla, hide_index=True)
 
-    st.subheader("Distribucion de resultados")
+    st.subheader("Distribución de resultados")
 
-    st.bar_chart(pd.DataFrame({
+    grafico_barras(pd.DataFrame({
         "Resultado": ["VP", "VN", "FP", "FN"],
         "Cantidad": [
             m["VP"], m["VN"], m["FP"], m["FN"]
@@ -190,6 +192,6 @@ if resultado:
         )
 
     st.warning(
-        "Estas metricas evaluan registros sinteticos "
+        "Estas metricas evaluan registros sintéticos "
         "y no demuestran eficacia frente a ataques reales."
     )

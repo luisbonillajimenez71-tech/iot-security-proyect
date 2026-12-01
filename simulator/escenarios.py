@@ -45,6 +45,31 @@ ESCENARIOS = {
     },
 }
 
+ESCENARIOS.update({
+    "SIM-08": {"nombre": "MQTT sin cifrar simulado", "descripcion": "Identificar comunicación IoT al puerto 1883.", "categoria": "Servicio IoT inseguro", "esperado": True},
+    "SIM-09": {"nombre": "Anomalía de autenticación sintética", "descripcion": "Relacionar un aviso Zeek fabricado de intentos repetidos de autenticación.", "categoria": "Autenticación", "esperado": True},
+    "SIM-10": {"nombre": "Comunicación IoT anómala sintética", "descripcion": "Representar mediante un aviso fabricado una comunicación inesperada.", "categoria": "Anomalía de comunicación", "esperado": True},
+    "SIM-11": {"nombre": "Consulta DNS legítima", "descripcion": "Línea base UDP de un dispositivo ficticio.", "categoria": "Tráfico legítimo", "esperado": False},
+    "SIM-12": {"nombre": "Servicio FTP sin cifrar simulado", "descripcion": "Clasificar una conexión sintética al puerto 21.", "categoria": "Servicio inseguro", "esperado": True},
+})
+
+
+def catalogo_visual(modalidad):
+    """Ficha del catálogo: expectativas y límites sin prometer detección física."""
+    if modalidad == "campo":
+        from simulator.planificador_campo import CATALOGO
+        return [{"Código": code, "Verificación": c["nombre"], "Objetivo": c["objetivo"],
+                 "Modalidad": "Campo autorizado", "Resultado esperado": "Respuesta o error controlado; no implica vulnerabilidad",
+                 "Limitaciones": "Requiere alcance y autorización. ICMP/HTTP/TLS no acreditan detección IDS ni vulnerabilidad."}
+                for code, c in CATALOGO.items()]
+    return [{"Código": code, "Escenario": c["nombre"], "Objetivo": c["descripcion"],
+             "Modalidad": "Sintética offline", "Resultado esperado": "Clasificación positiva" if c["esperado"] is True else "Línea base negativa" if c["esperado"] is False else "Evaluación por caso",
+             "Limitaciones": "Ocho puertos: FN pedagógico bajo umbral actual" if code == "SIM-05" else
+                 "No implementa comparación experimental antes/después" if code == "SIM-07" else
+                 "Aviso IDS fabricado; no valida un detector de autenticación/comportamiento" if code in ("SIM-09", "SIM-10") else
+                 "Registros fabricados; no ejecuta tráfico ni demuestra eficacia de un IDS real"}
+            for code, c in ESCENARIOS.items()]
+
 
 def listar_escenarios():
     return [
