@@ -40,11 +40,12 @@ def separar_direccion(valor):
     return direccion, puerto
 
 
-def leer_trafico(limite=500):
-    if not REGISTRO.is_file():
+def leer_trafico(limite=500, ruta=None):
+    registro = REGISTRO if ruta is None else Path(ruta)
+    if not registro.is_file():
         return []
 
-    with REGISTRO.open(
+    with registro.open(
         "rb"
     ) as archivo:
         archivo.seek(0, 2)

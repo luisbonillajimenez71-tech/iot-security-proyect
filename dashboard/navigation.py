@@ -1,7 +1,8 @@
 """Navegación guiada compartida, sin cambiar de sesión implícitamente."""
 import streamlit as st
 
-from dashboard.ui import contexto
+from dashboard.demo_ui import sesion_demo
+from dashboard.ui import contexto, panel_acciones
 
 PASOS = [
     ("Preparar evaluación", "sessions.py"),
@@ -14,6 +15,8 @@ PASOS = [
 def siguiente_paso(s):
     if not s:
         return 0
+    if s.get("estado") == "ejecutando":
+        return 1
     if s.get("runs"):
         return 3
     if s.get("inventario") or s.get("plan"):
@@ -25,9 +28,25 @@ def navegar(pagina):
     st.switch_page(pagina)
 
 
-def contexto_sesion(s):
-    etiqueta = "Demostración sintética" if s.get("demostracion") else "Sintética" if s["modalidad"] == "sintetica" else "Campo autorizado"
-    contexto(etiqueta, f"{s['entorno']} · {s['estado']} · ID {s['id']}")
+def acciones_rapidas():
+    """Atajos nativos: solo navegan, nunca capturan ni ejecutan pruebas."""
+    destinos = [("Monitorear", "pages/4_Monitor_en_vivo.py", "monitoring"),
+                ("Explorar inventario", "session_inventory.py", "devices"),
+                ("Preparar pruebas", "security_tests.py", "fact_check"),
+                ("Ver evidencias", "evidence.py", "folder_open")]
+    panel_acciones(destinos, prefijo="atajo")
+
+
+def contexto_sesion(s, *, pagina_actual=None):
+    etiqueta = "Demostración sintética" if s.get("demostracion") else "Sintética" if s["modalidad"] == "sintetica" else "Sesión de campo"
+    estados = {"borrador": "En preparación", "lista": "Lista para ejecutar", "ejecutando": "En ejecución", "completada": "Completada"}
+    paso = PASOS[siguiente_paso(s)]
+    with st.container(key="contexto_sesion", horizontal=True, horizontal_alignment="distribute",
+                      vertical_alignment="center", gap="small"):
+        contexto(etiqueta, f"{s['entorno']} · {estados.get(s['estado'], s['estado'])} · ID {s['id']}")
+        if not sesion_demo() and paso[1] != pagina_actual and st.button("Siguiente paso: " + paso[0], key="siguiente_sesion",
+                                                icon=":material/arrow_forward:", type="tertiary"):
+            navegar(paso[1])
 
 
 def opciones_sesion(prefijo="vacio"):
@@ -39,19 +58,6 @@ def opciones_sesion(prefijo="vacio"):
 
 
 def flujo_guiado():
-    st.subheader("Flujo de evaluación")
-    st.caption("Una sesión conecta inventario, pruebas, resultados y evidencias. Los pasos no ejecutan verificaciones al navegar.")
-    if st.button("Crear demostración offline", type="primary", key="crear_demo_dashboard"):
-        from dashboard.workspace import abrir_almacen, accion
-        from evaluation.demo import crear_demostracion
-        store = abrir_almacen()
-        if store:
-            s = accion(crear_demostracion, store)
-            if s:
-                st.session_state["sesion_activa"] = s["id"]
-                st.session_state["dashboard_source"] = "Sesión de evaluación"
-                st.rerun()
-    st.caption("Creación explícita de una sesión nueva con datos ficticios, ejecución local y recomendaciones predefinidas. Sin red, Gemini ni sensores.")
     sid = st.session_state.get("sesion_activa")
     activa = None
     if sid:
@@ -63,9 +69,8 @@ def flujo_guiado():
                 contexto_sesion(activa)
             except ValueError:
                 st.info("La sesión seleccionada ya no está disponible. Selecciona otra sesión.")
-    st.info("Siguiente paso recomendado: " + PASOS[siguiente_paso(activa)][0])
-    cols = st.columns(2)
-    for i, (titulo, pagina) in enumerate(PASOS):
-        if cols[i % 2].button(f"{i + 1}. {titulo}", key=f"guia_{i}", width="stretch"):
-            navegar(pagina)
-    st.page_link("pages/4_Monitor_en_vivo.py", label="Abrir monitor de tráfico")
+    with st.expander("Etapas de evaluación"):
+        for i, (titulo, pagina) in enumerate(PASOS):
+            if st.button(f"{i + 1}. {titulo}", key=f"guia_{i}", type="tertiary"):
+                navegar(pagina)
+        st.page_link("pages/4_Monitor_en_vivo.py", label="Abrir monitor de tráfico", icon=":material/monitoring:")

@@ -1,11 +1,12 @@
 import os
 import sys
 import tempfile
+import hashlib
+import json
 from datetime import timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
 # ==========================================
@@ -21,9 +22,16 @@ if str(CARPETA_PROYECTO) not in sys.path:
     sys.path.insert(0, str(CARPETA_PROYECTO))
 
 from core import process
+from dashboard.capture import estado_breve
+from dashboard.demo_ui import acceso_demostracion, sesion_demo
+from dashboard.filters import Filtros
+from dashboard.ia import analisis_de_sesion, consultar, seleccionar_analisis
+from dashboard.navigation import acciones_rapidas, flujo_guiado, opciones_sesion
 from dashboard.pruebas_locales import listar_pruebas, verificar_prueba
-from dashboard.ui import (iniciar_pagina, contexto, indicadores, tabla_datos, vacio,
-                          actividad_temporal, estilo_grafico, sensores, AZUL, COLORES, SEVERIDADES)
+from evaluation.privacy import guardar_analisis, nombre_analisis, sanitizar
+from dashboard.ui import (iniciar_pagina, chips, indicadores, tabla_datos, vacio,
+                          actividad_temporal, sensores, AZUL, COLORES, SEVERIDADES,
+                          grafico_dona, grafico_ranking, seccion, panorama_dashboard, superficie)
 
 HORA_RD = timezone(timedelta(hours=-4))
 COLUMNAS = [
@@ -84,27 +92,6 @@ def agrupar_hallazgos(tabla):
     return pd.DataFrame(hallazgos)
 
 
-def barras(datos, eje, colores=None):
-    """Gráfico de barras horizontales con el valor al final."""
-    figura = px.bar(
-        datos, x="Cantidad", y=eje, orientation="h", text="Cantidad",
-        color=eje if colores else None, color_discrete_map=colores
-    )
-    if not colores:
-        figura.update_traces(marker_color=AZUL)
-    figura.update_traces(
-        textposition="outside", cliponaxis=False, marker_cornerradius=4
-    )
-    figura.update_layout(
-        height=90 + 46 * len(datos), showlegend=False, bargap=0.35,
-        margin=dict(l=0, r=50, t=10, b=0),
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        xaxis=dict(visible=False),
-        yaxis=dict(title=None, autorange="reversed")
-    )
-    return estilo_grafico(figura)
-
-
 def procesar_subidos(archivos):
     """Guarda los archivos subidos en una carpeta temporal y los procesa."""
     with tempfile.TemporaryDirectory() as carpeta:
@@ -126,17 +113,49 @@ def procesar_subidos(archivos):
 # 1. CONFIGURACION DE LA PAGINA
 # ==========================================
 
-iniciar_pagina("Dashboard", "Visibilidad de eventos, hallazgos y evidencia de seguridad de la red IoT.", "Centro de monitoreo")
-from dashboard.navigation import flujo_guiado
-flujo_guiado()
+def resumen_evaluacion(sesion, metricas):
+    """Contexto de la sesión completa, independiente de los filtros de eventos."""
+    seccion("Evaluación seleccionada", f"{sesion['entorno']} · {sesion['id'][:8]}", icon="archivo")
+    estado = sesion["estado"].replace("_", " ").capitalize()
+    modo = "Simulación sintética" if sesion["modalidad"] == "sintetica" else "Evaluación de campo"
+    ejecuciones = metricas["ejecuciones"]
+    etiqueta_ejecuciones = "1 ejecución" if ejecuciones == 1 else f"{ejecuciones} ejecuciones"
+    etiquetas = [(modo, "warning" if sesion["modalidad"] == "sintetica" else "info"), (estado, "neutral"),
+                 (etiqueta_ejecuciones, "neutral")]
+    if sesion["runs"]:
+        if sesion["modalidad"] == "sintetica":
+            casos = sesion["runs"][-1].get("resultados", [])
+            etiquetas.append((f"{len(casos)} casos en la última ejecución", "neutral"))
+        else:
+            validas = metricas.get("muestras_disponibilidad")
+            if validas:
+                etiquetas.append((f"{metricas['con_respuesta']} de {validas} comprobaciones válidas respondieron", "neutral"))
+    chips(etiquetas)
+    with st.expander("Métricas de la sesión seleccionada"):
+        st.json(metricas)
 
-st.sidebar.header("Origen de los datos")
 
-opcion = st.sidebar.radio(
-    "Selecciona:",
-    ["Datos de ejemplo", "Sesión de evaluación", "Ruta de un log", "Subir archivos" , "Pruebas almacenadas"],
-    key="dashboard_source",
-)
+demo = sesion_demo()
+cabecera, acceso_gemini = st.columns([1.3, 1] if demo else [2.4, 1], vertical_alignment="center")
+with cabecera:
+    iniciar_pagina("Dashboard", "Actividad de red, severidad y hallazgos de la evaluación.")
+acceso_demostracion()
+estado_fuente = st.empty()
+if demo:
+    with acceso_gemini, st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center", gap="small"):
+        boton_gemini = st.container(width="content")
+        opciones_fuente = st.popover("Filtros de la demostración", icon=":material/tune:")
+else:
+    boton_gemini = acceso_gemini.container(horizontal=True, horizontal_alignment="right")
+    opciones_fuente = st.expander("Fuente y filtros", icon=":material/tune:")
+with opciones_fuente:
+    fuente_form, filtros_form = (st.container(), st.container()) if demo else st.columns([1, 2], gap="medium")
+    fuente_form.markdown("**Origen de los datos**")
+
+origenes = ["Datos de ejemplo", "Sesión de evaluación", "Ruta de un log", "Subir archivos", "Pruebas almacenadas"]
+selector_fuente = Filtros("dashboard")
+opcion = "Sesión de evaluación" if demo else fuente_form.radio("Selecciona:", origenes,
+    index=selector_fuente.indice("source", origenes), **selector_fuente.widget("source"))
 
 sesion_central = None
 if opcion == "Sesión de evaluación":
@@ -145,52 +164,70 @@ if opcion == "Sesión de evaluación":
     almacen = abrir_almacen()
     if almacen is None:
         st.stop()
-    sesiones = almacen.list()
+    sesiones = [s for s in almacen.list() if not demo or s["id"] == demo]
     if not sesiones:
+        with estado_fuente.container():
+            panorama_dashboard("Sin verificar", None, None, fuente=opcion, sesion="Sin sesión disponible",
+                               sensor=None if demo else estado_breve())
         vacio("Sin sesiones guardadas", "Crea una sesión y ejecuta un plan o vincula logs desde Inventario IoT.")
-        from dashboard.navigation import opciones_sesion
         opciones_sesion("dashboard_sin_sesion")
+        flujo_guiado()
         st.stop()
     ids_disponibles = [s["id"] for s in sesiones]
     activa = st.session_state.get("sesion_activa")
-    sid = st.sidebar.selectbox("Sesión", ids_disponibles, index=ids_disponibles.index(activa) if activa in ids_disponibles else 0,
-        format_func=lambda v: next(f"{s['entorno']} · {s['modalidad']} · {v[:8]}" for s in sesiones if s["id"] == v))
+    if demo:
+        fuente_form.caption("Registros sintéticos guardados en esta demostración.")
+        sid = demo
+    else:
+        sid = fuente_form.selectbox("Sesión", ids_disponibles, index=ids_disponibles.index(activa) if activa in ids_disponibles else 0,
+            format_func=lambda v: next(f"{s['entorno']} · {s['modalidad']} · {v[:8]}" for s in sesiones if s["id"] == v))
     sesion_central = almacen.get(sid)
     st.session_state["sesion_activa"] = sid
 
 procedencia = ({"real": "Registros reales", "sintetica": "Registros sintéticos", "sin_verificar": "Sin verificar"}[sesion_central["procedencia"]]
-              if sesion_central else "Registros sintéticos" if opcion == "Datos de ejemplo" else st.sidebar.selectbox(
+              if sesion_central else "Registros sintéticos" if opcion == "Datos de ejemplo" else fuente_form.selectbox(
     "Procedencia de los registros",
     ["Sin verificar", "Registros reales", "Registros sintéticos"],
     help="La integridad SHA-256 no acredita la procedencia. Confirma el origen de tus archivos.",
 ))
 reales = procedencia == "Registros reales"
-modo = "Sintéticos" if procedencia == "Registros sintéticos" else "Históricos"
-contexto(modo, "Muestras de demostración; no representan una captura real." if opcion == "Datos de ejemplo"
-         else f"{opcion} · Procedencia: {procedencia.lower()} · No es un flujo en vivo.")
+sensor = None if demo else estado_breve()
+sesion_label = f"{sesion_central['entorno']} · {sesion_central['id'][:8]}" if sesion_central else "Sin sesión como fuente"
+
+
+def mostrar_contexto(total=None, visibles=None, ultima=None):
+    with estado_fuente.container():
+        panorama_dashboard(procedencia, total, visibles, ultima, fuente=opcion, sesion=sesion_label, sensor=sensor)
+
+
+mostrar_contexto()
+franja_kpi = st.empty()
 events, errores = [], []
 
 try:
     if sesion_central:
-        with st.expander("Métricas de la sesión seleccionada"):
-            st.json(metricas(sesion_central))
         if not sesion_central["ids"]:
+            mostrar_contexto(0, 0)
             vacio("La sesión aún no tiene logs", "Los resultados disponibles pueden consultarse en Evidencias y métricas; vincula IDS para visualizar eventos.")
+            with st.container(key="dashboard_evaluacion"):
+                resumen_evaluacion(sesion_central, metricas(sesion_central))
+            acciones_rapidas()
             st.stop()
         events, errores = eventos_sesion(almacen, sesion_central)
     elif opcion == "Datos de ejemplo":
-        st.sidebar.caption("Datos ficticios incluidos en el proyecto.")
+        fuente_form.caption("Datos ficticios incluidos en el proyecto.")
         with st.spinner("Leyendo muestras de demostración..."):
             events, errores = process(*MUESTRA)
 
     elif opcion == "Ruta de un log":
-        ruta = st.sidebar.text_input(
+        ruta = fuente_form.text_input(
             "Ruta del eve.json o log de Zeek",
             placeholder=r"C:\suricata-logs\eve.json"
         ).strip().strip('"')
-        st.sidebar.button("Actualizar datos")
+        fuente_form.button("Actualizar datos")
         if not ruta:
-            st.info("Escribe la ruta del log en el panel izquierdo.")
+            st.info("Escribe la ruta del log en Fuente y filtros.")
+            acciones_rapidas()
             st.stop()
         if not Path(ruta).is_file():
             st.error("No se encontró el archivo indicado.")
@@ -205,26 +242,27 @@ try:
             st.info(
                 "No hay exportaciones con manifiesto de integridad."
             )
+            acciones_rapidas()
             st.stop()
 
-        prueba = st.sidebar.selectbox(
+        prueba = fuente_form.selectbox(
             "Seleccionar prueba",
             pruebas
         )
 
-        st.sidebar.button("Actualizar pruebas")
+        fuente_form.button("Actualizar pruebas")
 
         with st.spinner("Verificando integridad SHA-256..."):
             rutas = verificar_prueba(prueba)
 
-        st.sidebar.success(
+        fuente_form.success(
             "Integridad SHA-256 verificada."
         )
 
-        st.sidebar.caption("Registros disponibles:")
+        fuente_form.caption("Registros disponibles:")
 
         for archivo in rutas:
-            st.sidebar.text(archivo.name)
+            fuente_form.text(archivo.name)
 
         with st.spinner("Normalizando los registros verificados..."):
             events, errores = process(*rutas)
@@ -232,13 +270,14 @@ try:
 
 
     else:
-        archivos = st.sidebar.file_uploader(
+        archivos = fuente_form.file_uploader(
             "Logs en formato JSON",
             type=["json", "log"],
             accept_multiple_files=True
         )
         if not archivos:
-            st.info("Sube uno o varios logs desde el panel izquierdo.")
+            st.info("Sube uno o varios logs desde Fuente y filtros.")
+            acciones_rapidas()
             st.stop()
         with st.spinner("Procesando archivos cargados..."):
             events, errores = procesar_subidos(archivos)
@@ -253,7 +292,9 @@ if errores:
             st.text(aviso)
 
 if not events:
-    st.warning("El archivo no contiene eventos reconocidos.")
+    mostrar_contexto(0, 0)
+    vacio("No hay eventos reconocidos", "Revisa el formato de la fuente o selecciona Datos de ejemplo en Fuente y filtros. No se generaron registros de relleno.")
+    acciones_rapidas()
     st.stop()
 
 eventos = a_tabla(events)
@@ -263,27 +304,25 @@ eventos = a_tabla(events)
 # 4. INDICADORES PRINCIPALES
 # ==========================================
 
-cuenta = eventos["Severidad"].value_counts()
-indicadores([("Total de eventos", len(eventos), "Fuente completa · antes de filtros", AZUL)] + [
-    (nivel, int(cuenta.get(nivel, 0)), "Severidad del evento", COLORES[nivel]) for nivel in SEVERIDADES
-])
-
 # ==========================================
 # 5. FILTROS
 # ==========================================
 
-st.sidebar.divider()
-st.sidebar.header("Filtros")
+filtros_form.markdown("**Selección de eventos**")
+filtros = Filtros(f"dashboard_demo_{demo}" if demo else f"dashboard_datos_{sesion_central['id'] if sesion_central else opcion}")
 
-severidades = st.sidebar.multiselect(
+severidades = filtros_form.multiselect(
     "Severidad",
     SEVERIDADES,
-    default=["Alta", "Media", "Baja"]
+    default=filtros.valor("severidades", SEVERIDADES if demo else ["Alta", "Media", "Baja"]),
+    **filtros.widget("severidades"),
 )
 
-categorias = st.sidebar.multiselect(
+categorias_opciones = sorted(eventos["Tipo"].unique())
+categorias = filtros_form.multiselect(
     "Categoría (vacío = todas)",
-    sorted(eventos["Tipo"].unique())
+    categorias_opciones, default=[c for c in filtros.valor("categorias", []) if c in categorias_opciones],
+    **filtros.widget("categorias"),
 )
 
 visibles = eventos[eventos["Severidad"].isin(severidades)]
@@ -291,26 +330,39 @@ visibles = eventos[eventos["Severidad"].isin(severidades)]
 if categorias:
     visibles = visibles[visibles["Tipo"].isin(categorias)]
 
-fuentes = st.sidebar.multiselect("Fuente (vacío = todas)", sorted(eventos["Fuente"].unique()))
+fuentes_opciones = sorted(eventos["Fuente"].unique())
+fuentes = filtros_form.multiselect("Fuente (vacío = todas)", fuentes_opciones,
+    default=[f for f in filtros.valor("fuentes", []) if f in fuentes_opciones], **filtros.widget("fuentes"))
 if fuentes:
     visibles = visibles[visibles["Fuente"].isin(fuentes)]
-busqueda = st.sidebar.text_input("Buscar IP, firma o protocolo", placeholder="Ej.: 192.168.1.10").strip()
+busqueda = filtros_form.text_input("Buscar IP, firma o protocolo", value=filtros.valor("busqueda", ""),
+    placeholder="Escribe una IP o un término", **filtros.widget("busqueda")).strip()
 if busqueda:
     mascara = visibles[["Origen", "Destino", "Firma", "Protocolo"]].astype(str).apply(
         lambda c: c.str.contains(busqueda, case=False, regex=False)).any(axis=1)
     visibles = visibles[mascara]
 fechas_validas = eventos.loc[eventos["Fecha"] != "", "Fecha"]
 if not fechas_validas.empty:
-    rango = st.sidebar.date_input("Período (hora de República Dominicana)",
-        value=(pd.Timestamp(fechas_validas.min()).date(), pd.Timestamp(fechas_validas.max()).date()))
+    rango = filtros_form.date_input("Período (hora de República Dominicana)",
+        value=filtros.valor("periodo", (pd.Timestamp(fechas_validas.min()).date(), pd.Timestamp(fechas_validas.max()).date())),
+        **filtros.widget("periodo"))
     if isinstance(rango, (tuple, list)) and len(rango) == 2:
         dias = pd.to_datetime(visibles["Fecha"], errors="coerce").dt.date
         visibles = visibles[(dias >= rango[0]) & (dias <= rango[1])]
-st.caption(f"{len(visibles):,} de {len(eventos):,} eventos visibles · Los gráficos y tablas respetan los filtros.")
+ultima = visibles.loc[visibles["Fecha"] != "", "Fecha"].max() if not visibles.empty else None
+mostrar_contexto(len(eventos), len(visibles), ultima)
+cuenta = visibles["Severidad"].value_counts()
+direcciones = pd.concat([visibles["Origen"], visibles["Destino"]])
+with franja_kpi.container():
+    indicadores([("Eventos seleccionados", len(visibles), f"De {len(eventos)} registros de la fuente", AZUL),
+                 ("Prioridad alta", int(cuenta.get("Alta", 0)), "Eventos de severidad alta", COLORES["Alta"]),
+                 ("Direcciones observadas", int(direcciones[direcciones != "-"].nunique()), "IP únicas de origen o destino", AZUL),
+                 ("Protocolos", int(visibles.loc[visibles["Protocolo"] != "-", "Protocolo"].nunique()), "En los registros filtrados", AZUL)])
 
-resumen, detalle, analisis = st.tabs(
-    ["Resumen", "Eventos", "Análisis con IA"]
-)
+with boton_gemini:
+    if st.button("Abrir análisis con Gemini", icon=":material/auto_awesome:"):
+        st.session_state["dashboard_vista"] = "Análisis con IA"
+resumen, detalle, analisis = st.tabs(["Resumen", "Eventos", "Análisis con IA"], key="dashboard_vista", on_change="rerun")
 
 
 # ==========================================
@@ -318,47 +370,60 @@ resumen, detalle, analisis = st.tabs(
 # ==========================================
 
 with resumen:
-    actividad_temporal([events[i] for i in visibles.index], reales=reales,
-                       sinteticos=bool(sesion_central and sesion_central.get("demostracion")))
     if visibles.empty:
         vacio("Sin eventos en esta selección", "Amplía el período, incluye otra severidad o elimina la búsqueda.")
     else:
-        izquierda, derecha = st.columns(2, gap="large")
+        with superficie("dashboard_graficos"):
+            en_tiempo, severidad = st.columns([1.65, 1], gap="medium")
+            with en_tiempo:
+                actividad_temporal([events[i] for i in visibles.index], reales=reales,
+                                   sinteticos=procedencia == "Registros sintéticos", compacto=True)
+            with severidad:
+                seccion("Distribución de severidad", "Sobre los eventos de esta selección.", icon="escudo")
+                grafico_dona(cuenta.reindex(SEVERIDADES).dropna(), clave="dashboard_severidad", compacto=True)
+        actividad_col, resumen_col = st.columns([1.8, 1], gap="medium")
+        with actividad_col:
+            with st.container(key="dashboard_actividad"):
+                seccion("Actividad reciente", "Hasta 20 hallazgos de la selección.", icon="actividad")
+                recientes = visibles[visibles["Severidad"] != "Info"].sort_values("Fecha", ascending=False, kind="stable").head(20)
+                if recientes.empty:
+                    vacio("Sin hallazgos en esta selección", "Los registros informativos están disponibles en Eventos.")
+                else:
+                    actividad = recientes.assign(Actividad=recientes["Firma"].where(recientes["Firma"] != "", recientes["Tipo"]))
+                    tabla_datos(actividad[["Fecha", "Severidad", "Actividad", "Origen", "Destino"]], height=245)
+                    st.caption("Las alertas requieren revisión. Una alerta no confirma una vulnerabilidad.")
+            with st.expander("Categorías de hallazgos"):
+                categorias_eventos = visibles.loc[visibles["Severidad"] != "Info", "Tipo"].value_counts()
+                grafico_ranking(categorias_eventos, clave="dashboard_categorias", limite=8)
+        with resumen_col:
+            with st.container(key="dashboard_distribucion_protocolos"):
+                seccion("Protocolos observados", icon="red")
+                grafico_dona(visibles["Protocolo"].replace("-", "Sin identificar").value_counts(),
+                             clave="dashboard_protocolos", compacto=True)
+            if sesion_central:
+                with st.container(key="dashboard_evaluacion"):
+                    resumen_evaluacion(sesion_central, metricas(sesion_central))
+            else:
+                st.caption("Selecciona una sesión en Fuente y filtros para consultar su evaluación.")
+        with st.expander("Explorar direcciones y comunicaciones"):
+            izquierda, derecha = st.columns(2)
+            with izquierda:
+                st.subheader("Direcciones con mayor actividad")
+                grafico_ranking(direcciones[direcciones != "-"].value_counts(), clave="dashboard_direcciones")
+                st.caption("Apariciones como origen o destino; un evento puede incluir dos direcciones.")
+            with derecha:
+                st.subheader("Comunicaciones más frecuentes")
+                pares = visibles[(visibles["Origen"] != "-") & (visibles["Destino"] != "-")]
+                grafico_ranking((pares["Origen"] + " → " + pares["Destino"]).value_counts(), clave="dashboard_comunicaciones")
+                st.caption("Pares origen → destino de la selección. No acredita autorización ni vulnerabilidad.")
+        with st.expander("Categorías de todos los eventos seleccionados"):
+            grafico_ranking(visibles["Tipo"].value_counts(), clave="dashboard_todas_categorias", limite=8)
 
-        with izquierda:
-            st.subheader("Por severidad")
-            conteo = (
-                visibles["Severidad"]
-                .value_counts()
-                .reindex(SEVERIDADES)
-                .dropna()
-                .astype(int)
-                .rename_axis("Severidad")
-                .reset_index(name="Cantidad")
-            )
-            st.plotly_chart(
-                barras(conteo, "Severidad", COLORES),
-                width="stretch"
-            )
-
-        with derecha:
-            st.subheader("Por categoría")
-            tipos = (
-                visibles["Tipo"]
-                .value_counts()
-                .head(8)
-                .rename_axis("Categoría")
-                .reset_index(name="Cantidad")
-            )
-            st.plotly_chart(
-                barras(tipos, "Categoría"),
-                width="stretch"
-            )
-
-    with st.expander("Evidencia local de sensores · funcionamiento no verificado"):
-        from simulator.monitor_vivo import REGISTRO
-        from simulator.alertas_vivo import REGISTRO_IDS
-        sensores([("Tcpdump", REGISTRO), ("Suricata", REGISTRO_IDS)])
+    if not demo:
+        with st.expander("Evidencia local de sensores · funcionamiento no verificado"):
+            from simulator.monitor_vivo import REGISTRO
+            from simulator.alertas_vivo import REGISTRO_IDS
+            sensores([("Tcpdump", REGISTRO), ("Suricata", REGISTRO_IDS)])
 
 with detalle:
     st.caption(f"{len(visibles)} eventos con los filtros actuales.")
@@ -384,12 +449,6 @@ def mostrar_analisis(relevantes):
 
     hallazgos = agrupar_hallazgos(relevantes)
 
-    tabla_datos(
-        hallazgos,
-        width="stretch",
-        hide_index=True
-    )
-
     indice = st.selectbox(
         "Hallazgo a analizar:",
         options=hallazgos.index,
@@ -401,16 +460,14 @@ def mostrar_analisis(relevantes):
         )
     )
 
-    modelo = st.text_input(
-        "Modelo de Gemini (opcional)",
-        value=os.getenv("GEMINI_MODEL", ""),
-        placeholder="Vacío: usar el modelo configurado en el entorno",
-    ).strip()
-
-    st.caption(
-        "Solo al solicitar el análisis se carga la configuración y se consulta Gemini. "
-        "Se omiten las IP de origen y destino; revisa las firmas antes de compartir datos institucionales."
-    )
+    st.caption("Gemini recibe solo un resumen sanitizado. Las IP, firmas y registros originales quedan fuera de la consulta.")
+    accion_ia = st.container()
+    with st.expander("Opciones avanzadas del análisis"):
+        modelo = st.text_input(
+            "Modelo de Gemini (opcional)",
+            value=os.getenv("GEMINI_MODEL", ""),
+            placeholder="Vacío: usar el modelo configurado en el entorno",
+        ).strip()
 
     fila = hallazgos.loc[indice]
 
@@ -431,43 +488,72 @@ def mostrar_analisis(relevantes):
         "destino": "equipo de destino",
     }
 
-    # La respuesta queda guardada y solo se muestra para su hallazgo.
-    clave = f"{modelo}|{sorted(fila.to_dict().items())}"
+    with st.expander("Ver el resumen sanitizado del hallazgo"):
+        st.json(sanitizar(hallazgo))
 
-    if st.button("Analizar y recomendar mitigación", type="primary"):
+    referencias = sorted(sesion_central["ids"]) if sesion_central else [opcion]
+    # Huella local de los registros agrupados y la fuente. Nunca se envía a Gemini.
+    clave = hashlib.sha256(json.dumps([referencias, fila.to_dict()], sort_keys=True, default=str).encode()).hexdigest()
+    if sesion_central:
+        sid = sesion_central["id"]
+        ejecuciones = [r["id"] for r in sesion_central["runs"] if referencias and
+                       sorted(r.get("fuentes_ids") or (r.get("correlacion") or {}).get("fuentes_ids", [])) == referencias]
+        run = ejecuciones[0] if len(ejecuciones) == 1 else None
+        nombre = nombre_analisis(run, clave)
+        actual = almacen.get(sid)
+        respuestas = [a for a in actual["artifacts"] if a["tipo"] == "analisis_ia" and a["nombre"] == nombre]
+        nuevo = None
+        boton = "Volver a consultar Gemini para este hallazgo" if respuestas else "Analizar hallazgo con Gemini"
+        if accion_ia.button(boton, type="primary", key="ia_hallazgo_accion"):
+            nuevo = consultar(guardar_analisis, almacen, sid, hallazgo, ejecucion=run, hallazgo=clave, modelo=modelo or None)
+            if nuevo:
+                respuestas.append(nuevo)
+        seleccionar_analisis(almacen, sid, respuestas, clave=f"ia_hallazgo_{sid}_{clave}", nuevo=nuevo)
+        with st.expander("Ver hallazgos agrupados"):
+            tabla_datos(hallazgos)
+        return
+
+    st.caption("Para conservar el análisis al cerrar la aplicación, vincula la fuente a una sesión de evaluación.")
+    guardados = st.session_state.setdefault("analisis_sin_sesion", {})
+    boton = "Volver a consultar Gemini para este hallazgo" if clave in guardados else "Analizar hallazgo con Gemini"
+    if accion_ia.button(boton, type="primary"):
         try:
             from analizador_ia import analizar_evento
-            st.session_state.pop("analisis", None)
-            with st.spinner("Consultando la IA..."):
+            with st.spinner("Consultando Gemini…"):
                 respuesta = (analizar_evento(hallazgo, modelo or None) or "").strip()
             if not respuesta:
                 st.error("La IA no devolvió texto. Inténtalo de nuevo.")
             elif respuesta.startswith("Error"):
                 st.error(respuesta)
             else:
-                st.session_state["analisis"] = (clave, respuesta)
-        except Exception as error:
-            st.error(f"No se pudo completar el análisis: {error}")
+                guardados[clave] = respuesta
+        except (ValueError, OSError):
+            st.error("No se pudo completar la consulta a Gemini.")
 
-    guardado = st.session_state.get("analisis")
-
-    if guardado and guardado[0] == clave:
-        st.subheader("Análisis y recomendaciones")
-        st.info(
-            "Respuesta generada por IA. "
-            "Verifícala antes de aplicar cambios."
-        )
+    if clave in guardados:
+        chips([("Respuesta de Gemini · fuente sin sesión", "info")])
         from dashboard.ui import mostrar_recomendaciones
-        mostrar_recomendaciones(guardado[1])
+        mostrar_recomendaciones(guardados[clave])
+    with st.expander("Ver hallazgos agrupados"):
+        tabla_datos(hallazgos)
 
 
 with analisis:
-    st.write(
-        "Los eventos relevantes se agrupan en hallazgos. "
-        "Selecciona uno para que la IA lo analice y recomiende cómo mitigarlo."
-    )
-    mostrar_analisis(relevantes)
+    if sesion_central:
+        sesion_tab, hallazgo_tab = st.tabs(["Sesión completa", "Hallazgo individual"])
+        with sesion_tab:
+            analisis_de_sesion(almacen, sesion_central)
+        with hallazgo_tab:
+            mostrar_analisis(relevantes)
+    else:
+        mostrar_analisis(relevantes)
 
+if sesion_central and visibles.empty:
+    with st.container(key="dashboard_evaluacion"):
+        resumen_evaluacion(sesion_central, metricas(sesion_central))
+if not demo:
+    acciones_rapidas()
+    flujo_guiado()
 
 # ==========================================
 # 8. PIE DE PAGINA

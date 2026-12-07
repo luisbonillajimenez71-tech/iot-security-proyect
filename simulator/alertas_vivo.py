@@ -16,13 +16,14 @@ BASE = Path(
 REGISTRO_IDS = BASE / "live" / "suricata" / "eve.json"
 
 
-def leer_alertas(limite=100):
-    if not REGISTRO_IDS.is_file():
+def leer_alertas(limite=100, ruta=None):
+    registro = REGISTRO_IDS if ruta is None else Path(ruta)
+    if not registro.is_file():
         return []
 
     limite = max(1, min(int(limite), 1000))
 
-    with REGISTRO_IDS.open("rb") as archivo:
+    with registro.open("rb") as archivo:
         archivo.seek(0, 2)
         tamano = archivo.tell()
 

@@ -151,7 +151,7 @@ class DashboardFlowTest(unittest.TestCase):
         try:
             app = self.AppTest.from_file(str(ROOT / "dashboard/app.py")).run(timeout=20)
             ia.analizar_evento.assert_not_called()
-            next(x for x in app.button if x.label == "Analizar y recomendar mitigación").click().run()
+            next(x for x in app.button if x.label == "Analizar hallazgo con Gemini").click().run()
             self.assert_sin_excepciones(app)
             ia.analizar_evento.assert_called_once()
             resumen, modelo = ia.analizar_evento.call_args.args
@@ -183,4 +183,4 @@ class DashboardFlowTest(unittest.TestCase):
                 app = self.AppTest.from_file(str(ROOT / "dashboard/pages/4_Monitor_en_vivo.py")).run(timeout=20)
                 self.assert_sin_excepciones(app)
                 self.assertEqual(len(app.get("download_button")), 2)
-                self.assertEqual(len(app.get("plotly_chart")), 3)
+                self.assertEqual(len(app.get("plotly_chart")), 5)

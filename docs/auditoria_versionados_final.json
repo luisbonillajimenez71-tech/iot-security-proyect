@@ -1,0 +1,28 @@
+{
+  "fecha_utc": "2026-12-02T14:04:40.265860+00:00",
+  "versiones_texto_revisadas": 177,
+  "archivos_versionados": 93,
+  "nuevos_no_ignorados": 24,
+  "hallazgos": [
+    {
+      "archivo": ".env.example",
+      "origen": "nombre versionado",
+      "tipo": "revisar_archivo_potencialmente_secreto"
+    }
+  ],
+  "exclusiones": [
+    {
+      "archivo": ".env.example",
+      "motivo": "archivo potencialmente secreto: no leído"
+    },
+    {
+      "archivo": ".gitattributes",
+      "motivo": "binario, enlace, extensión no revisada o tamaño >1 MiB"
+    },
+    {
+      "archivo": "docs/demo_sintetica_v2.zip",
+      "motivo": "binario, enlace, extensión no revisada o tamaño >1 MiB"
+    }
+  ],
+  "alcance": "Índice Git y archivos de trabajo/no ignorados; no historial, .env ni contenidos binarios. Heurística: no prueba ausencia de toda información sensible."
+}

@@ -1,0 +1,8 @@
+{
+  "venv_creado": true,
+  "descargas_permitidas": false,
+  "instalacion_offline_exit_code": 1,
+  "dependencias_instaladas": false,
+  "limite": "Sin repositorio local de wheels: instalaci?n completa offline no verificada.",
+  "validacion_exit_code": 0
+}

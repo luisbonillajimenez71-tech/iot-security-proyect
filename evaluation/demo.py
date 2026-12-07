@@ -1,11 +1,14 @@
 """Demostración explícita reproducible: nunca utiliza red, sensores ni Gemini."""
 from collections import Counter
+from threading import Lock
 
 from . import service
 from .store import json_bytes
 from simulator.escenarios import ESCENARIOS
 
 INICIO_DEMO = "2026-11-25T14:00:00+00:00"
+NOMBRE_DEMO = "Demostración interactiva · datos ficticios"
+_inicio = Lock()
 
 
 def matriz_confusion(resultados):
@@ -15,15 +18,17 @@ def matriz_confusion(resultados):
 
 def recomendaciones_offline(s):
     m = service.metricas(s)["clasificacion_sintetica"]
+    mitigaciones = ["P1 · Revisar y deshabilitar servicios sin cifrar cuando sea aplicable; validar después en laboratorio autorizado.",
+                    "P1 · Segmentar dispositivos IoT y restringir comunicaciones al mínimo necesario.",
+                    "P2 · Revisar políticas de autenticación, registros y umbrales con una línea base autorizada."]
+    if any(r["escenario"] == "SIM-05" and r["resultado"] == "FN" for r in s["runs"][-1]["resultados"]):
+        mitigaciones.append("P2 · Revisar qué registros del escenario SIM-05 dejó sin detectar el motor sintético.")
     return {"tipo": "ejemplo_offline_predefinido", "origen": "Datos sintéticos; no generado por IA ni por un sensor real",
             "resumen": "Evaluación offline de escenarios IoT ficticios. No se confirma ningún ataque ni vulnerabilidad real.",
             "evidencia_disponible": f"{m['total']} casos ejecutados localmente; VP={m['VP']}, VN={m['VN']}, FP={m['FP']}, FN={m['FN']}. Las alertas son fabricadas o heurísticas del motor.",
             "riesgos": ["Telnet, FTP y MQTT sin cifrar representan exposición potencial en un entorno real.",
                         "Los avisos fabricados de autenticación y comunicación no confirman un ataque."],
-            "recomendaciones_priorizadas": ["P1 · Revisar y deshabilitar servicios sin cifrar cuando sea aplicable; validar después en laboratorio autorizado.",
-                "P1 · Segmentar dispositivos IoT y restringir comunicaciones al mínimo necesario.",
-                "P2 · Revisar políticas de autenticación, registros y umbrales con una línea base autorizada.",
-                "P2 · Investigar el falso negativo pedagógico de SIM-05 sin alterar las cifras para aparentar mayor eficacia."],
+            "recomendaciones_priorizadas": mitigaciones,
             "limitaciones": ["Datos ficticios con fechas fijas e IP de documentación. No se inició ninguna captura.",
                              "La disponibilidad no demuestra vulnerabilidad. No hay vulnerabilidades confirmadas.",
                              "Estas métricas no estiman la eficacia de Suricata/Zeek en una red real."]}
@@ -62,9 +67,18 @@ def actualizar_demo(store, sid):
 
 
 def crear_demostracion(store):
-    s = store.create("Demostración offline · datos ficticios", "sintetica")
+    s = store.create(NOMBRE_DEMO, "sintetica")
     sid = s["id"]
     store.mutate(sid, lambda doc: doc.update(demostracion=True, demo_inicio_utc=INICIO_DEMO, demo_version=1))
     service.guardar_plan(store, sid, {"casos": [{"escenario": code} for code in ESCENARIOS]})
     service.ejecutar(store, sid)
     return store.get(sid)
+
+
+def abrir_demostracion(store):
+    """La entrada guiada reaprovecha una demostración interactiva del almacén local."""
+    with _inicio:
+        for sesion in store.list(NOMBRE_DEMO):
+            if sesion.get("demostracion") and sesion["modalidad"] == "sintetica":
+                return sesion
+        return crear_demostracion(store)

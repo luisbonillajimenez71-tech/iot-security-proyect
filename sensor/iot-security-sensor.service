@@ -1,0 +1,38 @@
+[Unit]
+Description=IoT Security Center - controlador local de captura pasiva
+After=network.target
+
+[Service]
+Type=simple
+User=iot-sensor
+Group=iot-operators
+WorkingDirectory=/opt/iot-security-sensor
+ExecStart=/usr/bin/python3 -I /opt/iot-security-sensor/run_sensor.py
+RuntimeDirectory=iot-security-sensor
+RuntimeDirectoryMode=0750
+StateDirectory=iot-security-sensor
+StateDirectoryMode=0750
+UMask=0027
+AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_PACKET AF_NETLINK AF_INET AF_INET6
+ReadWritePaths=/var/lib/iot-security-sensor /run/iot-security-sensor
+KillMode=control-group
+TimeoutStopSec=15
+Restart=on-failure
+RestartSec=3
+MemoryMax=1G
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

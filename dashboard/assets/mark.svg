@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="IoT Security Center">
+  <rect x="1" y="1" width="38" height="38" rx="10" fill="#1b2637" stroke="#354760"/>
+  <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 26v-8l7-7h12" stroke="#77a9ff"/>
+    <circle cx="30" cy="11" r="3" stroke="#77a9ff"/>
+    <path d="M14 27h7l6-7h4" stroke="#59c6ba"/>
+    <circle cx="12" cy="27" r="2" fill="#1b2637" stroke="#59c6ba"/>
+    <circle cx="31" cy="20" r="2" fill="#1b2637" stroke="#59c6ba"/>
+  </g>
+</svg>

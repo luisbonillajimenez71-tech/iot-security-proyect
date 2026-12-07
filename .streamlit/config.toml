@@ -2,13 +2,73 @@
 [server]
 address = "localhost"
 
+[client]
+toolbarMode = "viewer"
+
 [theme]
 base = "dark"
-primaryColor = "#4c9aff"
-backgroundColor = "#0b1220"
-secondaryBackgroundColor = "#121e2e"
-textColor = "#e4edfa"
-font = "sans serif"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "0.5rem"
+font = "Inter, Segoe UI, DejaVu Sans, sans-serif"
+# Tintas compartidas entre temas para que una categoría mantenga su color.
+chartCategoricalColors = ["#4A78DB", "#087F76", "#7963BA", "#65758D", "#B94561", "#9E6217", "#447D52", "#5A6FC3", "#A15280", "#487B91"]
+
+[theme.dark]
+primaryColor = "#8AB9FF"
+backgroundColor = "#090E17"
+secondaryBackgroundColor = "#111827"
+textColor = "#F1F5F9"
+linkColor = "#8AB9FF"
+borderColor = "#687B94"
+dataframeBorderColor = "#2C3A4D"
+dataframeHeaderBackgroundColor = "#1D293A"
+codeBackgroundColor = "#141E2E"
+codeTextColor = "#D8E7FB"
+redColor = "#F5A1AD"
+redTextColor = "#F5A1AD"
+redBackgroundColor = "#321E2A"
+yellowColor = "#F3C47B"
+yellowTextColor = "#F3C47B"
+yellowBackgroundColor = "#302719"
+greenColor = "#86D6AF"
+greenTextColor = "#86D6AF"
+greenBackgroundColor = "#173126"
+blueColor = "#8AB9FF"
+blueTextColor = "#A7CBFF"
+blueBackgroundColor = "#182D4B"
+
+[theme.dark.sidebar]
+backgroundColor = "#0E1624"
+secondaryBackgroundColor = "#162235"
+
+[theme.light]
+primaryColor = "#2258D4"
+backgroundColor = "#F5F7FA"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#0F172A"
+linkColor = "#1D4ED8"
+borderColor = "#76869C"
+dataframeBorderColor = "#D6E0EC"
+dataframeHeaderBackgroundColor = "#E9EFF7"
+codeBackgroundColor = "#EAF0F8"
+codeTextColor = "#193453"
+redColor = "#A12B48"
+redTextColor = "#A12B48"
+redBackgroundColor = "#FCE7ED"
+yellowColor = "#845108"
+yellowTextColor = "#75460A"
+yellowBackgroundColor = "#FFF2D7"
+greenColor = "#216447"
+greenTextColor = "#216447"
+greenBackgroundColor = "#E2F3EA"
+blueColor = "#2563EB"
+blueTextColor = "#1949A5"
+blueBackgroundColor = "#E3EDFC"
+
+[theme.light.sidebar]
+backgroundColor = "#EAF0F8"
+secondaryBackgroundColor = "#F8FAFC"
 
 [browser]
 gatherUsageStats = false

@@ -1,16 +1,21 @@
 # Proyecto IoT Security
 
-**IoT Security Center · v2.0 RC.** Para una presentación completamente offline en
-Windows, inicia el Dashboard y pulsa **Crear demostración offline**. La sesión
-ficticia incluye inventario, 12 escenarios ejecutados, matriz calculada, métricas,
-gráficas temporales etiquetadas, recomendaciones predefinidas y ZIP con SHA-256.
-No utiliza Gemini ni inicia sensores o tráfico de red. El catálogo de campo real
-permanece separado y requiere autorización expresa.
+**IoT Security Center · v2.0 RC.** En Dashboard, pulsa **Iniciar o continuar
+demostración** para recorrer una evaluación sintética con reproducción de tráfico,
+inventario, escenarios, métricas y evidencias verificables. La demostración funciona
+sin Internet y permite solicitar un análisis con Gemini por separado. Consulta la
+[guía para la defensa](docs/GUIA_DEMOSTRACION.md).
 
 Los datos válidos de `data/demo/` se usan para la vista de ejemplo. `data/sample/`
 conserva los dos avisos intencionales para probar la tolerancia del parser.
-El estado y las pruebas actuales (90 aprobadas) están al inicio de
+El estado y las pruebas actuales están al inicio de
 [docs/ESTADO_V2.md](docs/ESTADO_V2.md); los resultados previos se conservan como historial.
+
+**Captura desde la web en Kali:** el administrador debe preparar primero el
+servicio local restringido según [docs/SENSOR_WEB.md](docs/SENSOR_WEB.md).
+Después, Monitor en vivo permite autorizar, iniciar, consultar y detener una
+captura sin ejecutar Streamlit como root ni conceder sudo general. Sin ese
+servicio, y en Windows, se conservan el análisis y las simulaciones.
 
 Estado de la candidata, límites de validación e instrucciones de demostración:
 [docs/ESTADO_V2.md](docs/ESTADO_V2.md). La auditoría abarca también archivos nuevos

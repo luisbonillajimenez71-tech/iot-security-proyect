@@ -53,6 +53,8 @@ def exportar_inventario(s, dispositivos=None):
 def editable(s):
     if s["estado"] == "ejecutando":
         raise ValueError("La sesión está ejecutándose; no se puede cambiar su configuración.")
+    if s.get("captura_inicio_pendiente"):
+        raise ValueError("Resuelve la solicitud de captura pendiente desde Monitor en vivo antes de cambiar o ejecutar esta sesión.")
 
 
 def configurar_alcance(store, sid, destinos, casos, puerto_http=80, puerto_tls=443):
@@ -264,15 +266,20 @@ def vincular_live(store, sid):
     def update(doc):
         editable(doc)
         doc["live"] = True
+        doc.pop("captura_controlada", None)
         doc["ids"] = []
         doc["procedencia"] = "real"
     return store.mutate(sid, update)
 
 
 def _snapshot_live(store, sid):
-    """Solo el EVE de LAB_DIR/live; archivo existente no acredita sensor activo."""
+    """Instantánea de la fuente local elegida; su existencia no acredita sensor activo."""
     root = lab_dir()
     p = root / "live" / "suricata" / "eve.json"
+    s = store.get(sid)
+    if s.get("captura_controlada"):
+        from sensor.client import archivo_captura
+        p = archivo_captura(s["captura_controlada"], "suricata/eve.json")
     for ancestor in (root / "live", p.parent, p):
         if ancestor.is_symlink():
             raise ValueError("No se admiten enlaces en la fuente en vivo.")

@@ -1,39 +1,53 @@
-# IoT Security Center · v2.0 RC
+﻿# IoT Security Center · Guía rápida
 
-1. **Iniciar la plataforma.** Abre una terminal en la carpeta del proyecto. En Windows ejecuta:
+1. **Instalar.** Usa Python 3.11 o posterior. Abre una terminal en la carpeta del proyecto. Estos comandos requieren acceso autorizado al repositorio de paquetes o una copia local de las dependencias.
 
+   Windows:
    ```powershell
    py -m venv .venv
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   .\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
    ```
-
-   En Kali utiliza Python 3.11 o posterior:
-
+   Kali Linux:
    ```bash
    python3 -m venv .venv
    .venv/bin/python -m pip install -r requirements.txt
-   .venv/bin/python -m streamlit run dashboard/app.py
    ```
+   Si el entorno ya está instalado, continúa con el paso 2. No borres carpetas de sesiones ni evidencias al actualizar.
 
-   Si ya tienes el entorno instalado, ejecuta solo la última línea. Abre la dirección local que muestra Streamlit. No necesitas Gemini ni sensores para consultar evidencias o usar **Crear demostración offline**. La demo crea una sesión sintética independiente.
+2. **Iniciar.** Desde la raíz del proyecto, ejecuta el comando correspondiente. Abre `http://127.0.0.1:8501` en el mismo equipo.
 
-2. **Preparar una evaluación real.** En Dashboard elige **1. Preparar evaluación**. En **Crear sesión de evaluación**, selecciona **Verificaciones de campo**, indica el entorno y la **IP del evaluador / prefijo** asignados por la institución. Pulsa **Crear sesión**. Se calcula la subred; todavía no hay destinos autorizados. Confirma la sesión activa antes de continuar. No reutilices una sesión de demostración para datos reales.
-
-3. **Iniciar el monitor en Kali.** Instala previamente Tcpdump y Suricata según la configuración del laboratorio. En una segunda terminal, desde el proyecto y sin anteponer `sudo`, ejecuta:
-
+   Windows:
+   ```powershell
+   .\.venv\Scripts\python.exe -m streamlit run dashboard/app.py --server.address 127.0.0.1 --server.port 8501
+   ```
+   Kali Linux:
    ```bash
-   bash scripts/monitor_live.sh
+   .venv/bin/python -m streamlit run dashboard/app.py --server.address 127.0.0.1 --server.port 8501
    ```
+   Ejecuta Streamlit como usuario normal. Conserva el mismo `LAB_DIR` para consultar tus sesiones anteriores; puedes ver la ruta en **Configuración**. Para usar análisis y simulaciones no necesitas Suricata, Zeek ni una clave de Gemini.
 
-   Selecciona la interfaz autorizada, una duración de 1 a 600 segundos y un filtro BPF limitado al alcance aprobado; confirma escribiendo `SI`. El script solicita los permisos necesarios. No utiliza Zeek: sus registros deben importarse por separado si están disponibles. Abre **Monitor de tráfico → Fuente local del sensor**. Las pestañas muestran resumen, tráfico, comunicaciones y alertas. Mantén el monitor abierto en otra pestaña mientras evalúas. Un archivo reciente no demuestra que el sensor siga activo. Si configuraste `LAB_DIR`, usa el mismo valor en ambas terminales.
+3. **Demostración interactiva.** En Dashboard pulsa **Iniciar o continuar demostración**. Sigue el [recorrido de la defensa](GUIA_DEMOSTRACION.md) para reproducir registros sintéticos, consultar resultados y exportar evidencias. El tema se recuerda en el mismo navegador y dirección. Los filtros de vista se conservan al navegar en la misma pestaña. La demostración tiene filtros propios y funciona sin red ni sensores físicos.
 
-4. **Importar evidencias.** En **Inventario IoT**, selecciona la sesión y declara la procedencia. Vincula una exportación local con manifiesto SHA-256 o abre **Importar logs originales a la sesión**. Los nombres admitidos son `eve.json`, `zeek_conn.json`, `zeek_http.json`, `zeek_dns.json`, `zeek_notice.json` y `zeek_ssl.json`. Usa JSON por línea para archivos grandes. Pulsa **Guardar logs e inventario**. La importación persiste una copia local; repetir exactamente el mismo lote y procedencia reutiliza las evidencias. Para correlación en vivo, confirma expresamente que la fuente IDS local pertenece a la sesión y pulsa **Asociar fuente IDS en vivo**.
+4. **Preparar una evaluación real.** En **Sesiones de evaluación**, crea una sesión con modalidad **Verificaciones de campo**, entorno e **IP del evaluador / prefijo** aprobados por la institución. Revisa la sesión activa antes de continuar. Crear la sesión o identificar un dispositivo no autoriza automáticamente verificaciones contra él.
 
-5. **Consultar y exportar inventario.** Revisa direcciones observadas, equipos asociados a alertas, protocolos y servicios posibles. Usa el buscador por IP y el filtro por protocolo. Descarga CSV, JSON y el manifiesto SHA-256: los archivos incluyen sesión, entorno, modalidad, fecha y procedencia. La descarga respeta los filtros; el contador indica cuántas direcciones exportas. Los activos observados no están autorizados automáticamente. Los servicios posibles no son vulnerabilidades confirmadas. Puedes ver los registros guardados desde **Monitor → Sesión almacenada**, aunque no tengas sensores instalados.
+5. **Monitorear desde Kali.** Un administrador debe preparar una sola vez el servicio según [SENSOR_WEB.md](SENSOR_WEB.md). Después abre **Monitor en vivo → Control de captura pasiva**, selecciona sesión, interfaz, IP, alcance y duración. Confirma la autorización y pulsa **Iniciar monitoreo**. Para finalizar, pulsa **Detener monitoreo** y espera a que los procesos terminen. Al finalizar, usa **Guardar registros finalizados en la sesión**. No ejecutes Streamlit como root ni guardes contraseñas sudo. Si aparece una solicitud pendiente, usa su botón de resolución antes de intentar otro inicio.
 
-6. **Realizar pruebas de seguridad.** Abre el tercer paso del Dashboard. En una sesión de campo, selecciona individualmente o en grupo los dispositivos permitidos, o introduce sus IP autorizadas. **Todos los autorizados del inventario** incluye solo destinos que autorizaste previamente. Selecciona verificaciones del catálogo y revisa los puertos en las opciones avanzadas. Marca la autorización, guarda el alcance y plan, revisa el resumen y confirma la ejecución real. La disponibilidad de un servicio no demuestra una vulnerabilidad. Sin evidencia IDS vinculada, su detección queda como no evaluada. Nunca ejecutes verificaciones fuera del permiso institucional.
+   Puedes navegar mientras capturas: el estado continúa en la barra lateral. Las pestañas del monitor muestran resumen, tráfico, comunicaciones y alertas. El **Mapa lógico de comunicaciones** usa los pares registrados que coinciden con los filtros. Al pasar el cursor por el centro de un enlace se muestran dirección, protocolo y conteo. El mapa no representa la topología física. Un contador N/D no equivale a cero. En Windows o sin servicio preparado, consulta archivos y sesiones almacenadas; no se simula un sensor activo. El mecanismo Bash anterior permanece documentado en la guía del sensor y se bloquea al instalar la política de control web.
 
-7. **Consultar y exportar resultados.** Abre el cuarto paso o **Evidencias y métricas**. Selecciona la sesión correcta, consulta resultados y métricas con sus denominadores, y prepara el paquete ZIP con SHA-256. Descarga también los resultados y métricas disponibles. Conserva el paquete completo y su manifiesto para la entrega. Gemini es opcional; las recomendaciones offline de la demostración se identifican como ejemplos predefinidos.
+6. **Importar y consultar inventario.** En **Inventario IoT**, selecciona la sesión y abre **Vincular registros e inventario**. Declara si los datos son reales o sintéticos. Vincula una exportación con manifiesto, o importa los logs JSON originales y pulsa **Guardar logs e inventario**. Se admiten `eve.json` y `zeek_conn.json`, `zeek_http.json`, `zeek_dns.json`, `zeek_notice.json`, `zeek_ssl.json`. Para archivos grandes, usa JSON por línea. Las capturas controladas desde la web ya están vinculadas: no las reasocies a la fuente Bash anterior.
 
-La navegación tiene cuatro etapas y conserva los siete módulos. Las opciones avanzadas no sustituyen los controles de autorización. La validación real del sensor y de la instalación nueva en Kali debe realizarse en el laboratorio aprobado; no se ha ejecutado desde Windows.
+   Filtra por IP o protocolo y abre **Exportar inventario** para descargar el CSV, JSON y manifiesto SHA-256. La descarga respeta los filtros. Los servicios posibles se infieren de los registros; no son vulnerabilidades confirmadas.
+
+7. **Realizar pruebas.** En **Pruebas de seguridad**, selecciona casos del catálogo en **Preparar alcance y plan**. Para campo, escoge únicamente destinos expresamente autorizados. Revisa los casos, puertos y alcance en **Revisar plan** antes de confirmar en **Ejecutar**. Usa **Resultados e IDS** para consultar lo obtenido. La captura puede permanecer activa mientras se realizan las verificaciones. Sin fuente IDS, la detección queda como no evaluada. Gemini es opcional: el plan manual y la demostración funcionan sin conexión. Las respuestas de IA requieren revisión humana y utilizan resúmenes sanitizados.
+
+8. **Consultar y exportar resultados.** En **Evidencias y métricas**, selecciona el entorno, modalidad y sesión. Revisa resultados y denominadores. Pulsa **Preparar paquete ZIP con SHA-256** y descarga el paquete, manifiesto y métricas disponibles. Conserva los archivos completos para la entrega. No compartas registros institucionales, paquetes de evidencias ni claves con servicios externos.
+
+La [auditoría y sus límites](ESTADO_V2.md) documentan por separado la investigación de campo, el ensayo de defensa en Windows y las comprobaciones físicas pendientes en Kali.
+
+## Demostración con Gemini
+
+1. Abre **Configuración → Capacidades** y pulsa **Comprobar conexión con Gemini**. La consulta usa datos ficticios y el modelo configurado en `GEMINI_MODEL`. Para realizarla, inicia la aplicación con `GEMINI_API_KEY` en su configuración privada.
+2. En **Dashboard**, pulsa **Iniciar o continuar demostración**. La sesión y las recomendaciones locales están disponibles sin Internet.
+3. Para generar un plan, entra a **Pruebas de seguridad → Preparar alcance y plan → Plan con Gemini**. Revisa los casos antes de ejecutarlos localmente.
+4. En **Dashboard**, pulsa **Abrir análisis con Gemini** y elige **Sesión completa** o **Hallazgo individual**. Puedes solicitar otra respuesta sin perder las anteriores.
+5. En **Evidencias y métricas → Análisis con IA → Historial de análisis de la sesión**, selecciona una respuesta guardada. La aplicación verifica SHA-256 antes de mostrarla. Usa **Consultar recomendaciones locales predefinidas** si quieres presentar el ejemplo sin conexión.

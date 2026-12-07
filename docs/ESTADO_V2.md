@@ -1,6 +1,174 @@
 # Estado de calidad de la candidata v2.0
 
-Fecha: 1 de diciembre de 2026, República Dominicana (UTC−04:00).
+Última actualización: 4 de diciembre de 2026, República Dominicana (UTC−04:00).
+
+## Auditoría definitiva para la defensa virtual del 7 de diciembre de 2026
+
+**La candidata está lista para la defensa con datos sintéticos en Windows** con las dependencias ya instaladas. El recorrido local, incluido el respaldo sin Gemini, se ensayó en navegador. La captura física en Kali y una consulta autenticada al proveedor quedan pendientes. El inicio y el orden del ensayo están en [GUIA_DEMOSTRACION.md](GUIA_DEMOSTRACION.md).
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Pruebas unitarias, integración y AppTest | **160 aprobadas**, 0 fallos, 0 errores y 0 omitidas. Sintaxis de 83 archivos Python e importaciones sin errores. Python 3.13.0, Streamlit 1.67.0 y Plotly 7.2.0 en Windows. [Informe exacto](validacion_defensa_final.json) |
+| Navegador local | Siete módulos visibles en claro y oscuro, a **1366 × 768** y **1920 × 1080**. Las 28 combinaciones pasaron la inspección del tema, el encabezado, la etiqueta fija y la ausencia de excepciones o desplazamiento horizontal de la página. Se inspeccionaron capturas de las superficies principales, tablas, dona, serie temporal, matriz y mapa lógico. |
+| Pantalla compartida | Con Modo presentación se comprobaron títulos de aproximadamente 41–42 px, ejes y etiquetas de mapa de 14 px y la marca **Simulación** fija al desplazarse. A 1366 × 768 los gráficos inferiores y las tablas largas requieren desplazamiento. La recepción y compresión de una videollamada real quedan pendientes. |
+| Tema, filtros y sesión | Se conservó el tema tras recargar. Una búsqueda de demostración devolvió los mismos **5 de 35 eventos** tras navegar y alternar el tema. Las regresiones cubren filtros de Dashboard, Monitor e Inventario, aislamiento entre fuentes y lectura del almacén sin cambios. |
+| Monitor y reproducción | Reproducción de **35 registros sintéticos**, pausa, reinicio y selección de 4×, con tablas y gráficos actualizados. Se observaron 13 nodos en el mapa lógico. El Monitor normal y su estado de controlador son independientes de la reproducción. |
+| Gemini | Plan sintético, análisis individual, análisis de sesión, reconsulta e historial con respuestas simuladas y DTO ficticio. El navegador mostró el error de credencial y el respaldo local predefinido. El ensayo no dispuso de una credencial de proceso y el arnés bloqueó `.env`, DNS externo y conexiones externas. |
+| Exportación e integridad | La interfaz preparó el ZIP, mostró las descargas y confirmó SHA-256 de un artefacto. El almacén de ensayo conservó **1 sesión, 1 ejecución y 10 artefactos** tras recargas, navegación y reproducción. Las 12 huellas del ZIP nuevo fueron válidas y la exportación conservó el hash del almacén. |
+| Compatibilidad | `pip check` aprobó en Windows. `bash -n` aprobó los cinco scripts Bash. Las pruebas del controlador y de las verificaciones de campo usaron mocks y fixtures. La comprobación con procesos, permisos y sensores reales sigue siendo una prueba de Kali. |
+
+Los filtros del Dashboard y Monitor se perdían al volver a la página. Ahora se conservan por fuente en la misma pestaña y se aíslan de los filtros de la demostración. Se ajustaron la selección y aplicación de velocidad antes del arranque del reloj, la pestaña que se abre desde la navegación lateral de Evidencias y la legibilidad de gráficos en modo presentación. La preferencia de tema es por navegador y dirección. Los filtros, paso y reloj pertenecen a la sesión de la pestaña.
+
+### Resultados experimentales y versión de campo
+
+| Referencia sintética | Resultado reproducido |
+| --- | --- |
+| [Experimento de 7 casos](experimento_sintetico_v2.json) | **4 VP, 2 VN, 0 FP y 1 FN**. Precisión 4/4 (100 %), sensibilidad 4/5 (80 %), exactitud 6/7 (85,71 %). Coincidieron también los conteos por caso y sus categorías. |
+| [Demostración de 12 casos](demo_offline_v2.json) | **8 VP, 3 VN, 0 FP y 1 FN**. Precisión 8/8 (100 %), sensibilidad 8/9 (88,89 %), exactitud 11/12 (91,67 %). Se reprodujeron 35 registros y 13 direcciones observadas. |
+
+La comparación abarcó las cifras deterministas. Las duraciones medidas dependen de la ejecución y del equipo. El ZIP sintético anterior conservó el SHA‑256 de la referencia y sus 12 huellas internas. Las sesiones de prueba se crearon en almacenes temporales y los archivos históricos permanecieron intactos.
+
+- **Investigación de campo.** El historial Git registra la integración de campo v1.3 (`c61f446`, 30 de noviembre de 2026) y el cierre v2.0 RC anterior (`a8bad70`, 1 de diciembre de 2026). La revisión exacta desplegada durante la toma de campo debe confirmarse con la bitácora o el manifiesto original. Las evidencias institucionales y sus resultados quedan a cargo de esa documentación.
+- **Defensa académica.** Corresponde al árbol de trabajo de `feature/soc-visual-polish`, posterior a `a8bad70`. Añade interfaz y flujo de demostración sobre las fuentes sintéticas incluidas. En el capítulo IV, mantén la procedencia y los denominadores de cada conjunto. Para 4.1 y 4.2.4 identifica la versión y el entorno de la evidencia. Para 4.2.5 distingue las recomendaciones de las mitigaciones efectivamente aplicadas.
+
+Para aceptar la captura web en Kali quedan pendientes el arranque del servicio, los permisos del usuario, las transiciones reales de inicio y detención, el tiempo máximo y la integridad de la exportación del sensor. La validación interactiva del lunes puede realizarse íntegramente sin sensor ni proveedor externo.
+
+Los apartados siguientes son el historial de auditorías anteriores. Sus pendientes describen el estado de cada comprobación en su fecha.
+
+## Componentes visuales reutilizables
+
+Consolidada la presentación en el módulo existente `dashboard/ui.py`: KPI, chips, encabezados, estados vacíos y los nuevos `panel`, `aviso` y `panel_acciones`. Sin biblioteca paralela, cambios de arquitectura o dependencias. Dashboard delega sus accesos rápidos al panel genérico y contiene su dona en un panel; Monitor reutiliza panel de métricas, aviso y navegación; Inventario utiliza panel de KPI, aviso y navegación; Evidencias contiene sus métricas y reutiliza el aviso interpretativo. Los manejadores de autorización, captura, exportación y datos mantienen su comportamiento.
+
+**Validación:** **142 aprobadas**, 0 omitidas/fallos/errores, sintaxis de 72 archivos Python e importaciones sin errores; `git diff --check` pasó. Tres casos nuevos cubren escape/roles de avisos, contenedor nativo que propaga errores y acciones con iconos repetidos sin claves duplicadas. Se amplió navegación desde Inventario conservando el documento de sesión sin cambios. Informe: [validacion_componentes_ui_v2.json](validacion_componentes_ui_v2.json). API, usos y ejemplo breve en [COMPONENTES_UI.md](COMPONENTES_UI.md).
+
+La inspección visual real en navegador y resoluciones sigue pendiente; AppTest valida elementos y flujos. No se ejecutaron capturas, llamadas externas, commit, push ni merge.
+
+## Monitor en vivo · panel operativo visual
+
+Estado del controlador siempre visible, separado de la preparación de captura, con IP, interfaz, procesos, duración autorizada, progreso, tiempos y contadores informados. La configuración se presenta expandible y se contrae inicialmente durante una captura; se conservan las autorizaciones y los controles existentes de inicio/parada. Detener aparece deshabilitado cuando no hay captura controlada en curso.
+
+Se diferencian visualmente inicio, activo, detención, error, plazo cumplido y falta de respuesta del controlador. Permisos insuficientes se muestra ante una causa `PermissionError` o una denegación explícita del UID, no por una descripción genérica. El timeout de captura requiere fin y plazo confirmados y no se infiere de un código 124 aislado. La ausencia de controlador queda visible sin simular sensores activos.
+
+Barra de vista con refresco automático/manual y **Limpiar filtros**, que solo restablece IP/protocolo. Selector Tabla/Consola con hasta 20 registros recientes de solo lectura; exports y cuatro pestañas conservados. Chips de hora de consulta UTC, ventana y modo de refresco. Estados vacíos específicos también en Tráfico, Comunicaciones e IDS. No se cambió el controlador, sus permisos, las sesiones ni los archivos históricos.
+
+**Verificado:** **139 pruebas aprobadas**, 0 omitidas/fallos/errores; sintaxis de 72 archivos Python e importaciones correctas. Incluye tres casos nuevos de causas de error, plazo/tiempos sin valores inventados y consola/limpieza/refresco sin alterar sesión, además de ampliar la prueba de captura para comprobar que limpiar no envía `start` ni `stop`. Pasaron todos los casos anteriores. `git diff --check` sin errores. Informe: [validacion_monitor_operativo_v2.json](validacion_monitor_operativo_v2.json).
+
+Sigue pendiente comprobar la apariencia a distintas resoluciones en un navegador real y los estados físicos del sensor en Kali; estas pruebas usan AppTest y mocks. Sin capturas reales, nuevas dependencias, commit, push ni merge.
+
+## Dashboard SOC · composición final
+
+Rediseñado exclusivamente el Dashboard y las utilidades visuales necesarias. Encabezado con subtítulo operativo y panorama de disponibilidad de evidencia; total de fuente, selección, procedencia y último registro visibles. El estado general **no es una certificación de salud de la red ni del sensor**.
+
+Cuatro KPIs siguen ahora los filtros: eventos seleccionados, prioridad alta, direcciones únicas y protocolos. Se conserva el total original como denominador visible. Dona de severidad junto a **Actividad reciente**; temporalidad junto a dona de protocolos. Los rankings de direcciones/comunicaciones y categorías continúan disponibles en expanders. Los eventos completos y análisis IA mantienen sus pestañas. **Acciones rápidas** permanece en el área principal; el recorrido guiado y la demo siguen accesibles en el sidebar. No se cambió el motor, persistencia, captura ni formatos de exportación.
+
+**Verificado:** **136 pruebas aprobadas**, 0 omitidas/fallos/errores; sintaxis de 72 archivos Python e importaciones sin errores. Dos regresiones nuevas verifican fuente vacía frente a filtros sin coincidencias, jerarquía de actividad y KPIs filtrados sin datos de relleno. Pasaron también todos los casos anteriores de sesión, navegación, demo, captura simulada, métricas e integridad. `git diff --check` sin errores. Informe: [validacion_dashboard_soc_v2.json](validacion_dashboard_soc_v2.json).
+
+Componentes documentados en [COMPONENTES_UI.md](COMPONENTES_UI.md). Sigue pendiente la inspección visual manual en navegador y distintas resoluciones; AppTest no demuestra el resultado en píxeles. No se hicieron capturas reales, cambios de arquitectura, commit, push ni merge.
+
+## Renovación de interfaz de producto · v2.0 RC
+
+Aplicados cambios de presentación sobre las páginas existentes, sin modificar el controlador, servicios de evaluación, persistencia ni esquemas de evidencias. Se conserva el trabajo anterior sin commit, push o merge.
+
+- Tema compartido azul marino/grafito con acentos moderados, superficies elevadas, sombras discretas, encabezado de marca, tarjetas con iconos, valores completos, badges semánticos y separación de secciones. Paleta común de éxito/advertencia/error/información y severidades. Controles nativos alineados mediante `.streamlit/config.toml`.
+- Dashboard con resumen operativo derivado de la selección, procedencia y fecha del último registro, cuatro accesos rápidos, donas y gráficos existentes integrados con la nueva paleta. Los atajos solo navegan, no ejecutan pruebas ni capturas.
+- Monitor con panel de estado del controlador, chips de procesos y trazabilidad expandible; interfaz/IP en columnas. Se conserva la autorización y los botones de inicio/parada. Vista de consola de solo lectura de hasta 20 filas de los mismos metadatos observados, sin comandos ni nuevos accesos privilegiados.
+- Inventario con encabezado de resultados; pruebas separadas visualmente en preparación, plan, ejecución y resultados; evidencias organizadas en biblioteca, entrega y métricas; configuración con encabezados de capacidades, dependencias y almacenamiento.
+- Estilos de hover limitados a punteros adecuados, foco visible, estados deshabilitados nativos, respeto a `prefers-reduced-motion`, fallback para `color-mix` y adaptación a pantallas estrechas. Ningún color sustituye el texto del estado.
+
+**Verificación ejecutada:** suite completa con **134 aprobadas, 0 omitidas, 0 fallos y 0 errores**; sintaxis de **72 archivos Python** e importaciones sin errores. Se mantienen las 130 anteriores y cuatro nuevas de componentes: escape de badges/tonos, estado desconocido sin atribuir actividad, presentación de estados y accesos rápidos que conservan la sesión sin alterar sus datos. `git diff --check` pasó. Informe: [validacion_ui_producto_v2.json](validacion_ui_producto_v2.json).
+
+Documentación breve de utilidades y lugares de uso: [COMPONENTES_UI.md](COMPONENTES_UI.md). Archivos de implementación: `dashboard/ui.py`, `dashboard/styles.css`, `dashboard/navigation.py`, `dashboard/overview.py`, `dashboard/capture.py`, `dashboard/workspace.py`, `dashboard/pages/4_Monitor_en_vivo.py`, `.streamlit/config.toml`; regresiones nuevas en `tests/test_ui_components.py`.
+
+**Límite de esta comprobación:** se intentó acceder al navegador, pero el runtime falló con `helper_unknown_error`. No se verificaron visualmente píxeles, tamaños ni resoluciones reales y no se generaron capturas. AppTest sí comprobó ejecución, elementos y navegación. Se mantiene pendiente una revisión manual de las siete páginas en navegador, especialmente tablas/gráficos en pantallas estrechas y los estados reales del sensor en Kali ya documentados. No se ejecutaron capturas ni llamadas a Gemini.
+
+## Auditoría final de la candidata académica
+
+**Dictamen:** apta para una demostración académica **offline en el entorno Windows ya instalado**, con datos sintéticos explícitos. No se certifica todavía la instalación completa en un equipo nuevo, la presentación en todas las resoluciones ni la operación real del nuevo servicio de captura en Kali. La aceptación final de ese servicio está condicionada a las comprobaciones presenciales enumeradas abajo. Los apartados anteriores se conservan después de este resumen como historial de validaciones.
+
+### Pruebas realmente ejecutadas
+
+| Comprobación | Resultado observado | Evidencia |
+|---|---|---|
+| Suite completa de unitarias/integración/AppTest | **130 aprobadas, 0 omitidas, 0 fallos, 0 errores** | [auditoria_final_v2.json](auditoria_final_v2.json) |
+| Sintaxis/importaciones | **71 archivos Python**, sin errores; módulos comprobados enumerados en el informe | Mismo informe |
+| Entorno virtual temporal nuevo, sin dependencias opcionales | **90 aprobadas, 40 omitidas, 0 fallos/errores**, de 130 casos descubiertos | [auditoria_final_entorno_nuevo.json](auditoria_final_entorno_nuevo.json) |
+| Instalación completa en ese entorno usando `pip install --no-index` | **No completada**, código 1: sin repositorio local de paquetes; no se habilitaron descargas | [instalacion_auditoria_final.json](instalacion_auditoria_final.json) |
+| Dependencias del entorno instalado | `pip check`: **No broken requirements found** | Salida real de consola de esta auditoría |
+| ZIP sintético existente, sin modificarlo | **13 entradas; 12 hashes de manifiesto correctos** | [artefactos_auditoria_final.json](artefactos_auditoria_final.json) |
+| Script Bash | `bash -n scripts/monitor_live.sh`: código 0; no se ejecutó captura | Salida real de consola |
+| Formato de cambios | `git diff --check`: sin errores; avisos de conversión CRLF/LF no son fallos | Salida real de consola |
+| Revisión visual en navegador/resoluciones | **No completada:** el runtime de control local falló con `helper_unknown_error` | No se generaron capturas ni se afirma validación visual |
+
+La suite completa se ejecutó con Python 3.13.0, Streamlit 1.67.0, pandas 3.1.1, Plotly 7.2.0, google-genai 3.6.1 y python-dotenv 1.2.4. Bloqueó `.env`, DNS, red externa y subprocesos durante las pruebas, permitiendo solo el loopback interno de AppTest. La comprobación de instalación utilizó procesos Python/pip locales, con índices deshabilitados. No se hicieron pruebas contra la red institucional, consultas reales a Gemini ni capturas físicas.
+
+### Cobertura y compatibilidad comprobadas
+
+- Las siete páginas principales se ejecutaron mediante AppTest, además de las páginas anteriores de compatibilidad. Se comprobó navegación y conservación de sesión; una sesión del esquema anterior, sin campos de captura, permanece idéntica después del recorrido y se puede exportar. No se migraron ni reescribieron sesiones o evidencias reales.
+- Componentes visuales compartidos, donas Plotly, rankings, filtros, cantidades/denominadores y estados vacíos cubiertos por las pruebas existentes. El CSS conserva puntos de adaptación para pantallas estrechas. Esto no sustituye una inspección visual en un navegador.
+- Inventario generado/importado, filtros, exportaciones CSV/JSON con contexto, importación idéntica sin duplicados y separación entre activos observados/autorizados. El correlador exige IP, puerto, protocolo e intervalo válidos. La copia del EVE controlado conserva el original y valida SHA-256; ZIP/manifestaciones rechazan evidencias alteradas.
+- Métricas sintéticas calculadas desde la ejecución: la demo conserva **8 VP, 3 VN, 0 FP y 1 FN**, sin presentar esa matriz como eficacia del IDS real. Disponibilidad usa respuestas válidas y excluye errores. N/D y denominadores nulos no se convierten en cero.
+- Inicio/parada del monitor verificados con procesos, reloj, interfaces y transporte simulados: autorización, UID, parámetros cerrados, plazos, carreras, inicios parciales, señales escalonadas, presupuesto de registros y recuperación de respuesta perdida. Tras detener los procesos simulados no quedan procesos marcados vivos. **La ausencia de huérfanos reales en Linux aún no se comprobó.**
+- Gemini verificado con SDK instalado y proveedor simulado, incluyendo respuestas válidas, falta de clave simulada, denegación, cuota, modelo y timeout. El entorno sin SDK conserva el núcleo y las funciones offline. El DTO cerrado elimina registros, IP, entorno, firmas y texto libre; no se probaron credenciales reales ni disponibilidad del proveedor.
+
+### Errores reproducibles corregidos
+
+1. **Crítico, corregido:** un fallo al escribir el manifiesto podía dejar una captura etiquetada como finalizada correctamente. Ahora queda en error, conserva los registros y libera el bloqueo únicamente después de terminar los procesos; informa el fallo de sellado.
+2. **Importante, corregido:** el mensaje de inicio podía salir de la cola de un log voluminoso y perderse la confirmación. Se conserva la confirmación de esos procesos; su vida se consulta separadamente. Si uno muere antes del siguiente tick, la consulta ya no declara estado activo.
+3. **Importante, corregido:** errores repetidos del supervisor podían reiniciar continuamente la fase de parada. Se conserva el plazo de escalado. Las lecturas inaccesibles no impiden consultar PIDs ni solicitar detención; sus contadores quedan N/D.
+4. **Importante, corregido:** al volver al monitor, el selector de captura podía conservar una sesión anterior distinta de la sesión central. Sigue ahora la sesión activa. Regresión con dos sesiones de campo.
+5. **Importante, corregido:** una sesión de campo con fuentes IDS sintéticas podía describir esos logs como históricos/reales en el contexto IA. Conserva la modalidad de resultados de campo, pero identifica expresamente los registros y alertas sintéticos.
+
+Se añadieron **7 casos de regresión** en `tests/test_final_audit.py`; se mantienen los 123 casos previos. No se introdujeron cambios arquitectónicos ni dependencias nuevas.
+
+### Archivos versionados y secretos
+
+Se revisaron patrones de claves, claves privadas, credenciales en URL y referencias a la red institucional en textos del índice Git y del árbol de trabajo/no ignorados, incluyendo código, documentación, estilos y CSV. Resultado detallado: [auditoria_versionados_final.json](auditoria_versionados_final.json). No se imprimen valores encontrados.
+
+No se detectaron esos patrones en los contenidos revisados. **`.env.example` está versionado y fue excluido sin leerlo**, por la instrucción de no abrir archivos `.env`; el informe lo marca por nombre para que el responsable confirme manualmente que solo contiene marcadores. No se inspeccionaron archivos `.env`, credenciales declaradas, historial completo de commits ni contenidos binarios con ese escáner. El ZIP sintético conocido se verificó aparte por integridad. Esta comprobación heurística no garantiza ausencia universal de datos sensibles ni sustituye la revisión institucional antes de distribuir la rama.
+
+### Verificaciones manuales pendientes
+
+**Importantes antes de presentar captura real como funcional:**
+
+1. En un equipo Kali nuevo, instalar dependencias y preparar el servicio siguiendo [SENSOR_WEB.md](SENSOR_WEB.md); validar versiones, rutas fijas de binarios, reglas/configuración Suricata y soporte de `--include`.
+2. Comprobar propietario/modos del código, política, socket y directorios; UID permitido/rechazado, capacidades del usuario de servicio y Streamlit sin root ni sudo general.
+3. En laboratorio aislado expresamente autorizado, comprobar interfaces/IP reales, filtro CIDR y ausencia de promiscuidad; los archivos antiguos no deben acreditar sensores activos.
+4. Verificar arranque, parada manual, plazo, fallo de un sensor, cierre de la web y reinicio/caída del servicio. Confirmar ausencia de procesos/grupos huérfanos y conservación de registros/manifiesto. No reutilizar una sesión sintética para ello.
+5. Comprobar contadores reales y sus límites, actualización de tráfico/IDS, generación de inventario, correlación con una verificación permitida y exportación íntegra, sin enviar registros institucionales a terceros.
+6. Revisar las siete páginas en navegador a 1366×768, 1920×1080 y una resolución estrecha, comprobando textos, controles, filtros, gráficos y descarga. Esos tamaños son una lista de aceptación propuesta, no pruebas ejecutadas.
+7. Confirmar manualmente los marcadores de `.env.example` y la autorización de toda evidencia que se pretenda distribuir. No incluir datos de campo por comodidad en el repositorio.
+
+**Opcionales para la demo offline:** disponibilidad real de Gemini con credencial autorizada; repositorio de wheels/lock transitivo para instalaciones reproducibles sin Internet. La guía breve de operación está en [GUIA_RAPIDA.md](GUIA_RAPIDA.md). Las capturas de gran tamaño, cuotas físicas y recuperación de directorios después de reiniciar el servicio conservan los límites descritos en la guía del sensor.
+
+## Integración de control web del sensor · 2 de diciembre de 2026
+
+Implementado el control desde **Monitor en vivo**, condicionado a la preparación explícita de un servicio Linux separado. Guía de administración y operación: [SENSOR_WEB.md](SENSOR_WEB.md). No se instaló ni ejecutó ese servicio en este entorno Windows.
+
+- Nuevo paquete `sensor`: política de UID/interfaz/IP/CIDR y límites; controlador de procesos; servicio Unix con autenticación local `SO_PEERCRED`; cliente sin privilegios; unidad systemd. No hay comandos, rutas ni BPF libres recibidos de la interfaz. Streamlit no ejecuta sudo ni se inicia como root; las capacidades se reservan al servicio con usuario dedicado y código instalado por root.
+- Interfaz de captura con sesión de campo, interfaces/IP locales autorizadas, alcance y duración, confirmación que cambia al editar los parámetros, inicio, parada y estado real por proceso. Se ofrecen los estados iniciando/activo/deteniendo/detenido/finalizado/error. Activo requiere los dos procesos vivos y mensajes de inicio; no se deduce de un archivo. El estado se consulta también en la barra lateral de los demás módulos.
+- Captura IPv4 pasiva y no promiscua. El servicio rechaza interfaces ya marcadas PROMISC y no ofrece activación de promiscuidad. Un único bloqueo y supervisor impiden capturas concurrentes; el script anterior se rechaza si existe la política del servicio. La finalización usa reloj monotónico y señales escalonadas; se distingue el plazo propio de una salida prematura con código 124. El presupuesto de registros y los límites systemd protegen recursos; la retención/cuota física requiere administración.
+- Contadores de tcpdump, descartes de kernel y `decoder.pkts` de Suricata, con orígenes distintos y N/D cuando no se informan. Última escritura de registros y tiempos transcurrido/restante. La serie por segundo cuenta únicamente líneas de paquetes tcpdump interpretadas en la ventana filtrada; no convierte flujos EVE en paquetes ni rellena segundos ausentes.
+- Directorio nuevo por UUID con registros, autorización/estado y manifiesto SHA-256 final. No se sobrescriben `LAB_DIR/live` ni evidencias históricas. La asociación transaccional evita cambiar la fuente mientras se reclama una ejecución; una respuesta de inicio perdida persiste como pendiente y se resuelve sin reenviar automáticamente la orden. Las verificaciones pueden utilizar instantáneas de EVE del directorio de captura correspondiente.
+- Guardado opcional de EVE finalizado al almacén, comprobando el hash contra el manifiesto y la sesión autorizada. Se conserva el original; los límites existentes de 32 MiB por artefacto siguen vigentes. CSV/JSON/ZIP y demostración offline conservan sus formatos. No se envían registros reales a Gemini ni a servicios externos desde esta integración.
+- README y guía rápida enlazan la preparación segura; el script Bash anterior mantiene su alternativa de terminal sin modo promiscuo por defecto y reconoce salidas esperadas de timeout.
+
+**Verificación ejecutada:** `scripts/validar_local.py --salida docs/validacion_captura_web_v2.json`: **123 aprobadas, 0 omitidas, 0 fallos, 0 errores**, sintaxis de **69 archivos Python** e importaciones sin errores. Son las 102 pruebas anteriores y 21 nuevas para controlador, política, API, cliente, sesión e interfaz. Procesos, reloj, interfaces y transporte IPC se simularon; no hubo capturas, conexiones a redes reales, lecturas de `.env` ni consultas al proveedor IA. AppTest comprobó autorización, inicio/parada, filtros persistentes y estado al navegar. Informe: [validacion_captura_web_v2.json](validacion_captura_web_v2.json). La sintaxis de `monitor_live.sh` se comprobó con `bash -n` sin ejecutar el script; `git diff --check` no informó errores de formato.
+
+**Aceptación pendiente en Kali:** permisos reales del socket, arranque de systemd, capacidades/libpcap, rutas de binarios, compatibilidad de configuración/`--include` y salida de estadísticas de la versión instalada, inicio y parada efectiva de sensores, ausencia de promiscuidad y cobertura autorizada. El IPC Unix real no se probó en Windows; la integración del transporte es simulada. AppTest no sustituye revisión visual en navegador ni la aceptación del sensor físico. Tras reiniciar el servicio no se reanudan capturas automáticamente: se conservan sus directorios para recuperación administrativa. El presupuesto de bytes es periódico y puede sobrepasarse entre revisiones; una cuota del filesystem limita el uso físico. No se añadieron dependencias ni se realizaron commit, push o merge.
+
+## Acabado visual SOC · 2 de diciembre de 2026
+
+Implementado en la rama independiente `feature/soc-visual-polish`, conservando el trabajo existente. Sin commits, push ni merge. No se modificaron servicios de evaluación, almacenamiento, sensores, reglas IDS ni formatos de exportación. No se añadieron dependencias.
+
+- Sistema visual compartido en los siete módulos: superficies azul marino, contraste secundario, iconos SVG locales, tarjetas con valores completos, tipografía y espaciado compactos, foco visible y distribución adaptable. Las severidades mantienen sus colores comunes.
+- Dashboard con donas 2D de protocolos y severidad, cantidades y porcentajes al pasar el cursor. Clasificaciones, direcciones, comunicaciones y hasta 20 hallazgos recientes respetan los filtros. La temporalidad utiliza fechas disponibles y mantiene la etiqueta explícita de datos sintéticos. Las tarjetas generales indican que su denominador es la fuente anterior a los filtros.
+- Recorrido de cuatro etapas agrupado en un expander, con la próxima acción destacada según la sesión. La sesión activa sigue visible. La demostración requiere su botón explícito y se presenta en una sección propia; no se genera al navegar. Se corrigió el cambio de fuente de la demo para realizarse antes de instanciar su control Streamlit.
+- Monitor con las cuatro pestañas existentes, tarjetas compartidas, dona de protocolos y severidad IDS, rankings compactos, filtros y descargas conservados. Evidencia de sensores agrupada, sin acreditar procesos activos.
+- Inventario con cuatro indicadores y servicios inferidos en una sección expandible. Evidencias con filtros en dos columnas, indicadores de sesión y acción de exportación destacada. Configuración separada en capacidades, dependencias y rutas. Las opciones del análisis IA y los detalles del alcance están en expanders; los destinos, puertos y controles de autorización de campo siguen visibles antes de ejecutar.
+
+**Validación real ejecutada:** `scripts/validar_local.py --salida docs/validacion_visual_v2.json`: **102 pruebas aprobadas, 0 omitidas, 0 fallos y 0 errores**, sintaxis de **61 archivos Python** e importaciones sin errores. Incluye las 96 pruebas anteriores y seis casos nuevos para cantidades/porcentajes, denominadores de rankings, ausencia de datos inventados, escape de tarjetas, filtros de donas y navegación por estado. Las pruebas existentes de demo, persistencia, integridad, descargas y campo simulado también pasaron. `git diff --check` terminó sin errores de formato. Informe: [validacion_visual_v2.json](validacion_visual_v2.json).
+
+**Límite de la comprobación visual:** AppTest verificó la ejecución de páginas, controles y gráficos. El runtime del navegador y la inicialización de Computer Use fallaron; no se obtuvo una captura ni se verificó el aspecto a distintas resoluciones en un navegador real. Esa revisión permanece pendiente. El usuario informa que las pruebas de campo ya se realizaron; esta fase no las repitió ni verificó sus resultados. No hubo conexiones a redes reales ni consultas a Gemini.
 
 ## Actualización para entrega al operador
 

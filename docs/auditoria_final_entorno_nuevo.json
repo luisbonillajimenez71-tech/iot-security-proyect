@@ -1,0 +1,229 @@
+{
+  "fecha_utc": "2026-12-02T14:03:27.888576+00:00",
+  "plataforma": "Windows",
+  "python": "3.13.0",
+  "dependencias": {
+    "streamlit": null,
+    "pandas": null,
+    "plotly": null,
+    "google-genai": null,
+    "python-dotenv": null
+  },
+  "archivos_python": 71,
+  "errores_sintaxis": [],
+  "importaciones_verificadas": [
+    "analizador_ia",
+    "configuracion",
+    "core",
+    "core.detection",
+    "core.metrics",
+    "core.normalizer",
+    "core.parser",
+    "evaluation",
+    "evaluation.demo",
+    "evaluation.gemini",
+    "evaluation.privacy",
+    "evaluation.runtime",
+    "evaluation.service",
+    "evaluation.store",
+    "evaluation.traffic",
+    "main",
+    "scripts.configurar_alcance",
+    "sensor",
+    "sensor.client",
+    "sensor.controller",
+    "sensor.daemon",
+    "sensor.policy",
+    "simulator",
+    "simulator.alcance_campo",
+    "simulator.alertas_vivo",
+    "simulator.campo",
+    "simulator.correlacion",
+    "simulator.escenarios",
+    "simulator.evaluador",
+    "simulator.generador_ia",
+    "simulator.inventario",
+    "simulator.monitor_vivo",
+    "simulator.motor",
+    "simulator.planificador_campo",
+    "simulator.seguridad_servicios"
+  ],
+  "errores_importacion": [],
+  "pruebas": {
+    "ejecutadas": 130,
+    "omitidas": 40,
+    "fallos": 0,
+    "errores": 0,
+    "casos_omitidos": [
+      {
+        "caso": "tests.test_capture.CaptureUITest.test_formulario_iniciar_detener_sin_sensor_real",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_capture.CaptureUITest.test_serie_por_segundo_cuenta_paquetes_sin_rellenar_huecos",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.DashboardFlowTest.test_analisis_ia_se_solicita_solo_al_pulsar",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.DashboardFlowTest.test_correlacion_accesible_sin_configurar_campo",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.DashboardFlowTest.test_inventario_acepta_subred_equivalente",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.DashboardFlowTest.test_modulos_sin_archivos_ni_clave",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.DashboardFlowTest.test_monitor_con_registros_simulados_y_descargas",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.DashboardFlowTest.test_navegacion_y_filtro_sin_datos",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.DashboardFlowTest.test_simulacion_y_descargas_sin_gemini",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.TemporalEvidenceTest.test_estado_archivo_no_afirma_sensor_activo",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.TemporalEvidenceTest.test_fechas_iso_con_precision_y_zonas_distintas",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.TemporalEvidenceTest.test_permiso_denegado_es_estado_no_accesible",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.TemporalEvidenceTest.test_sin_datos_no_inventa_actividad",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.TemporalEvidenceTest.test_sinteticos_no_se_grafican",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_dashboard_ui.TemporalEvidenceTest.test_solo_cuenta_marcas_validas_y_no_rellena_huecos",
+        "motivo": "Requiere dependencias del dashboard"
+      },
+      {
+        "caso": "tests.test_demo.DemoFlowTest.test_botones_de_estado_vacio_navegan_a_crear_sesion",
+        "motivo": "Dependencias UI opcionales"
+      },
+      {
+        "caso": "tests.test_demo.DemoFlowTest.test_flujo_guiado_demo_completo_y_exportacion_desde_ui",
+        "motivo": "Dependencias UI opcionales"
+      },
+      {
+        "caso": "tests.test_demo.DemoFlowTest.test_monitor_de_sesion_sintetica_y_filtros",
+        "motivo": "Dependencias UI opcionales"
+      },
+      {
+        "caso": "tests.test_demo.DemoFlowTest.test_seleccion_persistente_entre_modulos_con_dos_sesiones",
+        "motivo": "Dependencias UI opcionales"
+      },
+      {
+        "caso": "tests.test_evaluation.SessionIntegrationTest.test_analizador_envia_solo_dto_y_guarda_recomendaciones",
+        "motivo": "Requiere SDK opcional"
+      },
+      {
+        "caso": "tests.test_final_audit.FinalPagesAuditTest.test_control_sigue_sesion_activa_al_volver_de_otro_modulo",
+        "motivo": "Dependencias de interfaz opcionales"
+      },
+      {
+        "caso": "tests.test_final_audit.FinalPagesAuditTest.test_las_siete_paginas_y_sesion_anterior_sin_campos_de_captura",
+        "motivo": "Dependencias de interfaz opcionales"
+      },
+      {
+        "caso": "tests.test_operator.OperatorTest.test_creacion_campo_inventario_filtros_y_monitor",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_quality_v2.QualityContractsTest.test_bd_corrupta_se_informa_sin_romper_pagina",
+        "motivo": "Dependencias UI no instaladas"
+      },
+      {
+        "caso": "tests.test_quality_v2.QualityContractsTest.test_error_sqlite_operacion_se_presenta_sin_traza",
+        "motivo": "Dependencias UI no instaladas"
+      },
+      {
+        "caso": "tests.test_quality_v2.QualityContractsTest.test_errores_ia_sin_clave_denegacion_modelo_cuota_timeout",
+        "motivo": "SDK opcional no instalado"
+      },
+      {
+        "caso": "tests.test_quality_v2.QualityContractsTest.test_navegacion_completa_preserva_sesion_sin_sensores",
+        "motivo": "Dependencias UI no instaladas"
+      },
+      {
+        "caso": "tests.test_quality_v2.QualityContractsTest.test_planes_validos_con_proveedor_simulado",
+        "motivo": "SDK opcional no instalado"
+      },
+      {
+        "caso": "tests.test_quality_v2.QualityContractsTest.test_planificadores_no_revelan_error_del_proveedor_y_cierran_cliente",
+        "motivo": "SDK opcional no instalado"
+      },
+      {
+        "caso": "tests.test_soc_visual.SocChartTest.test_dona_conserva_cantidades_colores_y_denominador",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_soc_visual.SocChartTest.test_sin_distribucion_no_inventa_segmentos",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_soc_visual.SocChartTest.test_tarjetas_escapan_texto_y_conservan_valores_grandes",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_soc_visual.SocChartTest.test_top_conserva_porcentaje_del_total_sin_recortar_denominador",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_soc_visual.SocPageTest.test_dashboard_donas_respetan_filtros_y_vacio",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_soc_visual.SocPageTest.test_siguiente_paso_por_estado_y_navegacion_conserva_sesion",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_workspace_ui.WorkspaceFlowTest.test_campo_mock_y_resultado_sin_reimportar",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_workspace_ui.WorkspaceFlowTest.test_crear_sesion_desde_formulario",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_workspace_ui.WorkspaceFlowTest.test_inventario_a_alcance_sin_ejecutar_dispositivos",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_workspace_ui.WorkspaceFlowTest.test_sesiones_vacias_y_configuracion_no_exigen_sensores",
+        "motivo": "Requiere dependencias de interfaz"
+      },
+      {
+        "caso": "tests.test_workspace_ui.WorkspaceFlowTest.test_simulacion_persistida_dashboard_y_paquete",
+        "motivo": "Requiere dependencias de interfaz"
+      }
+    ]
+  },
+  "duracion_validacion_s": 5.587,
+  "sha256_fuentes_python": "444502cff4fab23dec3f192d94d2fb3b331efd3d13c506481950481eadf09104",
+  "controles": {
+    "env_bloqueado": true,
+    "dns_bloqueado": true,
+    "red_externa_bloqueada": true,
+    "subprocesos_bloqueados": true,
+    "loopback_interno_permitido": true
+  }
+}

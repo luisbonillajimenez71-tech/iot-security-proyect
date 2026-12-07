@@ -12,7 +12,7 @@ from unittest.mock import patch
 import zipfile
 import csv
 
-from evaluation.demo import crear_demostracion, matriz_confusion
+from evaluation.demo import NOMBRE_DEMO, abrir_demostracion, crear_demostracion, matriz_confusion
 from evaluation.store import Store
 from evaluation import service
 from evaluation.privacy import resumen_sesion, sanitizar
@@ -47,6 +47,20 @@ class DemoFlowTest(unittest.TestCase):
         self.assertFalse(s["live"])
         with self.assertRaises(ValueError):
             service.vincular_logs(self.store, s["id"], {"eve.json": b"{}"}, "real")
+
+    def test_acceso_reutiliza_la_interactiva_y_preserva_una_demostracion_anterior(self):
+        anterior = self.store.create("Demostración offline · datos ficticios", "sintetica")
+        sid = anterior["id"]
+        self.store.mutate(sid, lambda doc: doc.update(demostracion=True))
+        artefacto = self.store.add(sid, "previo.json", "fixture", b'{"valor": 1}')
+        anterior = self.store.get(sid)
+        interactiva = abrir_demostracion(self.store)
+        self.assertEqual(interactiva["entorno"], NOMBRE_DEMO)
+        self.assertNotEqual(interactiva["id"], sid)
+        self.assertEqual(abrir_demostracion(self.store), interactiva)
+        self.assertEqual(len(self.store.list()), 2)
+        self.assertEqual(self.store.get(sid), anterior)
+        self.assertEqual(self.store.read(sid, artefacto["id"]), b'{"valor": 1}')
 
     def test_matriz_y_metricas_provienen_de_ejecucion(self):
         s = self.demo()
@@ -171,26 +185,80 @@ class DemoFlowTest(unittest.TestCase):
     @unittest.skipUnless(UI, "Dependencias UI opcionales")
     def test_flujo_guiado_demo_completo_y_exportacion_desde_ui(self):
         from streamlit.testing.v1 import AppTest
+        from dashboard.demo_ui import PESTANAS_EVIDENCIAS, PESTANAS_PRUEBAS
         app = AppTest.from_file(str(ROOT / "dashboard/app.py")).run(timeout=20)
-        next(x for x in app.button if x.label == "Crear demostración offline").click().run(timeout=30)
+        next(x for x in app.button if x.label == "Iniciar o continuar demostración").click().run(timeout=30)
         self.assertEqual([e.message for e in app.exception], [])
         self.assertEqual([e.value for e in app.error], [])
         sid = app.session_state["sesion_activa"]
-        self.assertTrue(self.store.get(sid)["demostracion"])
-        self.assertEqual(app.radio[0].value, "Sesión de evaluación")
-        next(x for x in app.button if x.label == "2. Monitorear e identificar dispositivos").click().run()
-        self.assertEqual([e.message for e in app.exception], [])
-        self.assertTrue(app.dataframe)
-        self.assertEqual(app.session_state["sesion_activa"], sid)
-        app.switch_page("security_tests.py").run()
-        self.assertEqual([e.message for e in app.exception], [])
+        antes = self.store.get(sid)
+        base = self.store.db.read_bytes()
+        self.assertTrue(antes["demostracion"])
+        procedencias = [x.proto.body for x in app.get("html") if 'class="soc-demo-procedencia"' in x.proto.body]
+        self.assertEqual(procedencias, ['<p class="soc-demo-procedencia">Simulación · datos ficticios · sin captura real</p>'])
         self.assertTrue(app.get("plotly_chart"))
-        app.switch_page("evidence.py").run()
-        next(x for x in app.button if x.label == "Preparar paquete ZIP con SHA-256").click().run()
-        self.assertEqual([e.message for e in app.exception], [])
-        labels = {x.proto.label for x in app.get("download_button")}
-        self.assertIn("Descargar manifiesto de integridad", labels)
+
+        def avanzar(etapa):
+            app.button(key="demo_siguiente").click().run(timeout=20)
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state["sesion_activa"], sid)
+            self.assertEqual(app.session_state["demo_etapa"], etapa)
+
+        with patch("dashboard.capture.controles") as sensores, \
+             patch("analizador_ia.analizar_con_modelo") as proveedor, \
+             patch("dashboard.replay_ui.monotonic", return_value=10) as reloj:
+            avanzar(1)
+            self.assertIn("0 de", app.get("progress")[0].proto.text)
+            app.button(key="demo_reproducir").click().run()
+            self.assertTrue(app.button(key="demo_reproducir").disabled)
+            self.assertFalse(app.button(key="demo_pausar").disabled)
+            inicial = app.get("progress")[0].proto.value
+            reloj.return_value = 17
+            app.run()
+            self.assertGreater(app.get("progress")[0].proto.value, inicial)
+            self.assertTrue(app.get("plotly_chart"))
+            self.assertTrue(app.dataframe)
+            app.button(key="demo_pausar").click().run()
+            self.assertTrue(app.button(key="demo_pausar").disabled)
+            anterior = app.get("progress")[0].proto.value
+            reloj.return_value = 70
+            app.run()
+            self.assertEqual(app.get("progress")[0].proto.value, anterior)
+            app.button(key="demo_reiniciar").click().run()
+            self.assertEqual(app.get("progress")[0].proto.value, 0)
+            next(x for x in app.selectbox if x.label == "Velocidad").set_value(4).run()
+            self.assertEqual(app.session_state["demo_cursor"].velocidad, 4)
+            app.button(key="demo_reproducir").click().run()
+            self.assertEqual(next(x.value for x in app.selectbox if x.label == "Velocidad"), 4)
+            reloj.return_value = 72
+            app.button(key="demo_pausar").click().run()
+            self.assertEqual(app.session_state["demo_cursor"].segundos, 192)
+
+            avanzar(2)
+            self.assertTrue(app.dataframe)
+            for paso, pestana in ((3, 0), (4, 2), (5, 3)):
+                avanzar(paso)
+                self.assertEqual(app.session_state["pruebas_vista"], PESTANAS_PRUEBAS[pestana])
+            self.assertTrue(any("Correlación sintética" in x.value for x in app.subheader))
+            avanzar(6)
+            self.assertEqual(app.session_state["evidencias_vista"], PESTANAS_EVIDENCIAS[3])
+            avanzar(7)
+            avanzar(8)
+            self.assertEqual(app.session_state["evidencias_vista"], PESTANAS_EVIDENCIAS[2])
+            tablas = [x.proto.body for x in app.get("html") if 'class="dataframe soc-metricas-impresion"' in x.proto.body]
+            self.assertTrue(any("Resultado esperado" in t and "Motor positivo" in t for t in tablas))
+            self.assertTrue(any("Denominador" in t and "VP / (VP + FN)" in t for t in tablas))
+            next(x for x in app.button if x.label == "Preparar paquete ZIP con SHA-256").click().run()
+            self.assertFalse(app.exception)
+            self.assertIn("Descargar manifiesto de integridad", {x.proto.label for x in app.get("download_button")})
+            sensores.assert_not_called()
+            proveedor.assert_not_called()
+        self.assertEqual(self.store.get(sid), antes)
+        self.assertEqual(self.store.db.read_bytes(), base)
+        app.button(key="demo_salir").click().run()
+        next(x for x in app.button if x.label == "Iniciar o continuar demostración").click().run()
         self.assertEqual(app.session_state["sesion_activa"], sid)
+        self.assertEqual(len(self.store.list()), 1)
 
     @unittest.skipUnless(UI, "Dependencias UI opcionales")
     def test_monitor_de_sesion_sintetica_y_filtros(self):
@@ -203,7 +271,9 @@ class DemoFlowTest(unittest.TestCase):
         app = AppTest.from_file(str(ROOT / "dashboard/pages/4_Monitor_en_vivo.py")).run(timeout=20)
         next(x for x in app.selectbox if x.label == "Fuente del monitor").set_value("Sesión almacenada").run()
         self.assertEqual([e.message for e in app.exception], [])
-        self.assertTrue(any(x.value == "Alertas IDS sintéticas" for x in app.header))
+        self.assertTrue(any("Alertas IDS sintéticas" in x.value for x in app.markdown))
+        self.assertTrue(any("Histórico sintético · sesión almacenada" in x.value for x in app.markdown))
+        self.assertFalse(any("Captura activa verificada" in x.value for x in app.markdown))
         next(x for x in app.text_input if x.label.startswith("Filtrar por IP")).set_value("NO_EXISTE").run()
         self.assertEqual([e.message for e in app.exception], [])
         self.assertEqual(app.session_state["sesion_activa"], s["id"])

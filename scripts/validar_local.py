@@ -45,7 +45,7 @@ def main():
     sys.addaudithook(proteger)
     start = time.perf_counter()
     files = list(ROOT.glob("*.py"))
-    for directory in ("core", "simulator", "evaluation", "dashboard", "scripts", "tests"):
+    for directory in ("core", "simulator", "evaluation", "sensor", "dashboard", "scripts", "tests"):
         files.extend((ROOT / directory).rglob("*.py"))
     syntax_errors = []
     for file in files:
@@ -54,9 +54,9 @@ def main():
         except SyntaxError as error:
             syntax_errors.append({"archivo": str(file.relative_to(ROOT)), "linea": error.lineno})
     modules = ["main", "configuracion", "analizador_ia", "scripts.configurar_alcance"]
-    for directory in ("core", "simulator", "evaluation"):
+    for directory in ("core", "simulator", "evaluation", "sensor"):
         modules.append(directory)
-        modules.extend(f"{directory}.{p.stem}" for p in (ROOT / directory).glob("*.py") if p.stem != "__init__")
+        modules.extend(f"{directory}.{p.stem}" for p in (ROOT / directory).glob("*.py") if p.stem not in ("__init__", "run_sensor"))
     ui = all(importlib.util.find_spec(n) for n in ("streamlit", "pandas", "plotly"))
     if ui:
         modules.extend(["dashboard.ui", "dashboard.workspace", "dashboard.pruebas_locales"])
